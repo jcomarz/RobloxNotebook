@@ -72,7 +72,11 @@
   #status.busy  { color: #fde68a; }
   
   /* Main app */
-  #app { display:none; height:100vh; flex-direction:column; }
+  #app { display:none; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; }
+  /* keep the bottom bars (undo/save + quick phrases) pinned: only the text area scrolls */
+  #app > *, .editor-view, .editor-body { min-height: 0; }
+  #app > .topbar, #app > .tabs, #app > #qp-dock, #app > #ticker-strip, #app > #status,
+  .editor-meta, .pages-nav, .ol-bar, .save-bar { flex-shrink: 0; }
   #app.active { display:flex; }
   
   /* Top bar */
@@ -9937,8 +9941,8 @@ const TK_TAIL_TIME = /\s*(?:[-–—:|•·]\s*)?(\d{1,2}):(\d{2})\s*([AaPp][Mm]
 let tk = { cfg: null, cur: null, cfgRef: null, outRef: null, cfgCb: null, outCb: null, outLoaded: false, cfgLoaded: false, timer: null };
 
 function tkHour(h, ap) { h = (+h) % 12; return /p/i.test(ap) ? h + 12 : h; }
-function tkParse(line) {
-    let text = String(line || ''), stamp = null, m;
+function tkParse(line, section) {
+    let text = String(line || '').replace(/^\s*(?:[-*•]\s+\[[ xX]\]|[-*•]|\d+[.)]|\[[ xX]\])\s+/, ''), stamp = null, m;
     if ((m = text.match(TK_HEAD_FULL))) {
         stamp = new Date(+m[3], +m[1] - 1, +m[2], tkHour(m[4], m[6]), +m[5]).getTime(); text = text.slice(m[0].length);
     } else if ((m = text.match(TK_TAIL_FULL))) {
@@ -9949,13 +9953,35 @@ function tkParse(line) {
         stamp = d.getTime();
         text = m.index === 0 && text.match(TK_HEAD_TIME) ? text.slice(m[0].length) : text.slice(0, m.index);
     }
+    if (!stamp) {   // a time written mid-line ("Walked the dog @7:30 PM -JRM") — keep it in the text
+        const t = text.match(/(?<![\d:])(\d{1,2}):(\d{2})\s?([AaPp])\.?[Mm]\.?/);
+        if (t) {
+            const dm = text.match(/(?<!\d)(\d{1,2})\/(\d{1,2})\/(\d{4})(?!\d)/) || String(section || '').match(/(?<!\d)(\d{1,2})\/(\d{1,2})\/(\d{4})(?!\d)/);
+            const d = dm ? new Date(+dm[3], +dm[1] - 1, +dm[2]) : new Date();
+            d.setHours(tkHour(t[1], t[3]), +t[2], 0, 0);
+            if (!dm && d.getTime() > Date.now() + 5 * 60000) d.setDate(d.getDate() - 1);
+            stamp = d.getTime();
+        }
+    }
+    // a bare time at the start under a dated header ("## 11/26/2026 Thursday") → use that day
+    if (stamp && section && !TK_HEAD_FULL.test(line) && !TK_TAIL_FULL.test(line)) {
+        const dm = String(section).match(/(?<!\d)(\d{1,2})\/(\d{1,2})\/(\d{4})(?!\d)/);
+        if (dm) { const d = new Date(stamp); d.setFullYear(+dm[3], +dm[1] - 1, +dm[2]); stamp = d.getTime(); }
+    }
     text = text.replace(/\t+/g, ' · ').replace(/\s+/g, ' ').trim();
     return { text, stamp };
 }
+// Newest non-header line; "## headers" are skipped (but remembered as the line's section)
 function tkLatestLine(pages) {
     for (let p = pages.length - 1; p >= 0; p--) {
-        const lines = String(pages[p] || '').split('\n').filter(l => l.trim());
-        if (lines.length) return { line: lines[lines.length - 1].trim(), page: p };
+        const lines = String(pages[p] || '').split('\n');
+        for (let i = lines.length - 1; i >= 0; i--) {
+            const l = lines[i].trim();
+            if (!l || /^#{1,6}\s/.test(l)) continue;
+            let section = '';
+            for (let j = i - 1; j >= 0; j--) { const h = lines[j].match(/^#{1,6}\s+(.*)$/); if (h) { section = h[1].trim(); break; } }
+            return { line: l, page: p, section };
+        }
     }
     return null;
 }
@@ -9979,15 +10005,15 @@ function tickerRecompute() {
     if (!src) return;
     const latest = tkLatestLine(src.pages);
     if (!latest) return;
-    const { text, stamp } = tkParse(latest.line);
+    const { text, stamp } = tkParse(latest.line, latest.section);
     const cur = tk.cur;
-    if (cur && cur.line === latest.line && String(cur.notebookId) === String(tk.cfg.nbId)) return;
+    if (cur && cur.line === latest.line && (cur.section || '') === latest.section && String(cur.notebookId) === String(tk.cfg.nbId)) return;
     const since = stamp || (cur && cur.text === text ? cur.since : Date.now());
     const out = {
         v: 1, text, line: latest.line, stamp: stamp || null, since,
         updatedAt: Date.now(), playerName: state.playerName,
         nameKey: state.sanitizedName, nameLower: tkPersonaNameLower(),
-        notebookId: tk.cfg.nbId, notebookTitle: src.title || '', page: latest.page,
+        notebookId: tk.cfg.nbId, notebookTitle: src.title || '', page: latest.page, section: latest.section || '',
         source: 'lab-notebook',
     };
     tk.cur = out;
@@ -10229,7 +10255,7 @@ function olParse(text) {
     });
     secs.push(cur);
     // drop an empty preamble (doc starts with a header)
-    if (secs.length > 1 && secs[0].level === 0 && secs[0].lines.length === 1 && secs[0].lines[0] === '') secs.shift();
+    if (secs.length > 1 && secs[0].level === 0 && (secs[0].lines.length === 0 || (secs[0].lines.length === 1 && secs[0].lines[0] === ''))) secs.shift();
     return secs;
 }
 function olJoin(secs) {
