@@ -304,6 +304,67 @@
     border: none; display: block;
   }
 
+  /* ── 📑 Outline + undo ── */
+  .ol-bar {
+    position: relative; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+    padding: 6px 12px 0; flex-shrink: 0;
+  }
+  .ol-bar > button, .hist-btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .ol-bar > button:disabled { opacity: .4; cursor: default; }
+  #ol-toggle.on { background: #312e81; border-color: #6366f1; color: #e0e7ff; }
+  .save-bar .hist-btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); font-size: 20px; padding: 4px 14px; line-height: 1.2; font-weight: 700; }
+  .save-bar .hist-btn:disabled { opacity: .3; cursor: default; }
+  .ol-toc {
+    display: none; position: absolute; left: 12px; top: 100%; margin-top: 4px; z-index: 50;
+    width: min(420px, calc(100% - 24px)); max-height: 55vh; overflow: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.5); padding: 4px;
+  }
+  .ol-toc.open { display: block; }
+  .ol-toc-item {
+    display: block; width: 100%; text-align: left; background: transparent; border: none; color: var(--text);
+    padding: 8px 10px; font-size: 13px; border-radius: 6px; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ol-toc-item:hover, .ol-toc-item:active { background: var(--panel-2); }
+  .ol-toc-empty { padding: 12px; color: var(--muted); font-size: 12px; }
+  #outline { display: none; }
+  .outline-on #editor-text { display: none; }
+  .outline-on #outline {
+    display: block; flex: 1; min-height: 0; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px 0 40vh;
+  }
+  .ol-head {
+    display: flex; align-items: center; gap: 4px; padding: 4px 8px 2px;
+    position: sticky; top: -6px; z-index: 2; background: var(--panel);
+  }
+  .ol-fold {
+    background: transparent; border: none; color: var(--accent); width: 26px; height: 26px;
+    font-size: 15px; cursor: pointer; flex-shrink: 0; border-radius: 6px;
+  }
+  .ol-fold:hover { background: var(--panel-2); }
+  .ol-hash { color: var(--muted); font-size: 11px; font-family: monospace; flex-shrink: 0; }
+  .ol-title {
+    flex: 1; min-width: 0; background: transparent; border: none; color: var(--text);
+    font-weight: 700; font-family: inherit; padding: 3px 4px; border-radius: 5px;
+  }
+  .ol-title:focus { outline: 1px solid var(--accent); background: var(--bg); }
+  .ol-head.lv1 .ol-title { font-size: 19px; }
+  .ol-head.lv2 .ol-title { font-size: 16px; }
+  .ol-head.lv3 .ol-title { font-size: 14px; }
+  .ol-head.lv4 .ol-title, .ol-head.lv5 .ol-title, .ol-head.lv6 .ol-title { font-size: 13px; color: var(--muted); }
+  .ol-head.lv1 { border-top: 1px solid var(--border); margin-top: 4px; }
+  .ol-count { font-size: 11px; color: var(--muted); background: var(--bg); border-radius: 999px; padding: 2px 8px; flex-shrink: 0; }
+  textarea.ol-body.editor-textarea {
+    display: block; flex: none; width: 100%; border: none; background: transparent; border-radius: 0;
+    padding: 2px 14px 6px 38px; overflow: hidden; min-height: 30px;
+  }
+  textarea.ol-body.editor-textarea:focus { outline: none; background: rgba(96,165,250,.05); }
+  .ol-sec[data-i="0"] textarea.ol-body { padding-left: 14px; }
+
   /* ── 📡 Ticker strip ── */
   #ticker-strip, #split-ticker {
     display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0;
@@ -610,10 +671,22 @@
       <span id="editor-meta-modified" style="flex:1; text-align:right;"></span>
     </div>
     <div class="pages-nav" id="pages-nav" style="display:none;"></div>
+    <div class="ol-bar" id="ol-bar">
+      <button id="ol-toggle" title="Outline: fold sections under # headers · Plain: one big text box">📄 Plain</button>
+      <button id="ol-toc-btn" title="Jump to a header">☰ Contents</button>
+      <button id="ol-collapse" title="Collapse every section">⊟ All</button>
+      <button id="ol-expand" title="Expand every section">⊞ All</button>
+      <button id="ol-latest" title="Collapse everything except the newest section">◎ Latest</button>
+      <button id="ol-day" title="Add (or jump to) today's header, in the same style as your last date header">📅 + Day</button>
+      <div class="ol-toc" id="ol-toc"></div>
+    </div>
     <div class="editor-body">
       <textarea class="editor-textarea" id="editor-text" placeholder="Start typing…" spellcheck="false"></textarea>
+      <div id="outline"></div>
     </div>
     <div class="save-bar">
+      <button class="hist-btn" id="btn-undo" title="Undo" disabled>↶</button>
+      <button class="hist-btn" id="btn-redo" title="Redo" disabled>↷</button>
       <span class="auto-status" id="auto-status">Unsaved</span>
       <button id="btn-save">💾 Save</button>
     </div>
@@ -9185,7 +9258,7 @@ function renderDragons(errMsg) {
 
 // Editor 🐉 button: selected lines (or the whole current page) → dragons
 $('btn-dragons').addEventListener('click', async () => {
-    const ta = $('editor-text');
+    const ta = (typeof ol !== 'undefined' && ol.active && qpTarget && qpTarget.classList && qpTarget.classList.contains('ol-body')) ? qpTarget : $('editor-text');
     const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
     const lines = cleanDragonLines(sel || ta.value);
     if (!lines.length) { dragonToast('Nothing to turn into dragons', 'err'); return; }
@@ -9433,7 +9506,11 @@ document.addEventListener('focusin', e => { if (qpIsField(e.target)) qpTarget = 
 function qpResolveTarget() {
     const editorOpen = $('view-editor').style.display !== 'none';
     if (editorOpen) {
-        if (qpTarget && qpTarget.isConnected && ($('view-editor').contains(qpTarget) || qpTarget === $('editor-title'))) return qpTarget;
+        if (qpTarget && qpTarget.isConnected && qpTarget.offsetParent !== null && ($('view-editor').contains(qpTarget) || qpTarget === $('editor-title'))) return qpTarget;
+        if (typeof ol !== 'undefined' && ol.active) {
+            const bodies = Array.from($('outline').querySelectorAll('.ol-body')).filter(t => t.style.display !== 'none');
+            if (bodies.length) return bodies[bodies.length - 1];
+        }
         return $('editor-text');
     }
     if (state.tab === 'dragons') return $('dragon-add-text');
@@ -9816,7 +9893,7 @@ $('tbl-close').addEventListener('click', () => $('tbl-scrim').classList.remove('
 $('qp-table').addEventListener('click', () => {
     const el = qpResolveTarget();
     tblFrom = null;
-    if (el && el.tagName === 'TEXTAREA' && el.id === 'editor-text') {
+    if (el && el.tagName === 'TEXTAREA' && (el.id === 'editor-text' || el.classList.contains('ol-body'))) {
         const sv = qpSel.get(el) || [el.value.length, el.value.length];
         const s = document.activeElement === el ? el.selectionStart : sv[0];
         const e2 = document.activeElement === el ? el.selectionEnd : sv[1];
@@ -9980,6 +10057,7 @@ async function tkOpenSource() {
     openNotebookEditor(idx);
     const latest = tkLatestLine(state.notebooks[idx].pages);
     if (latest && latest.page > 0) switchPage(latest.page);
+    if (typeof ol !== 'undefined' && ol.active) { olSetCaretAbs($('editor-text').value.length); return; }
     const ta = $('editor-text'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
     ta.scrollTop = ta.scrollHeight;
 }
@@ -10128,6 +10206,442 @@ if (PANE != null) {
     const r = localStorage.getItem(LS.room), nm = localStorage.getItem(LS.name);
     if (r && nm) { $('setup-room').value = r; $('setup-name').value = nm; $('setup-go').click(); }
 }
+
+// ─── 📑 Outline (markdown headers: fold sections, contents, + Day) ─────────
+// The real document always lives in #editor-text (save/ticker/etc. read it).
+// In outline mode that textarea is hidden and the text is shown as sections
+// split at "# / ## / ###" header lines, each with its own editable body.
+// Every edit re-joins the sections back into #editor-text.
+const OL_HEAD = /^(#{1,6})\s+(.*)$/;
+const OL_HEAD_TEST = /^#{1,6}\s/m;
+let ol = { active: false, secs: [], folds: {}, docKey: '', restructTimer: null };
+
+function olDocKey() {
+    const ed = state.editing; if (!ed) return '';
+    return ed.kind === 'nb' ? `nb:${ed.payload.id}:${ed.currentPage}` : `sop:${ed.payload.id || ed.payload.title}`;
+}
+function olParse(text) {
+    const secs = []; let cur = { level: 0, raw: '', head: '', lines: [] };
+    String(text).split('\n').forEach(line => {
+        const m = line.match(OL_HEAD);
+        if (m) { secs.push(cur); cur = { level: m[1].length, raw: line, head: m[2], lines: [] }; }
+        else cur.lines.push(line);
+    });
+    secs.push(cur);
+    // drop an empty preamble (doc starts with a header)
+    if (secs.length > 1 && secs[0].level === 0 && secs[0].lines.length === 1 && secs[0].lines[0] === '') secs.shift();
+    return secs;
+}
+function olJoin(secs) {
+    const parts = [];
+    secs.forEach(s => { if (s.level > 0) parts.push(s.raw); if (s.lines.length) parts.push(s.lines.join('\n')); });
+    return parts.join('\n');
+}
+function olLayout(secs) {     // char offsets of each section's header and body in the joined text
+    let pos = 0; const out = [];
+    secs.forEach(s => {
+        const o = { head: pos, body: pos };
+        if (s.level > 0) { pos += s.raw.length + 1; o.body = pos; }
+        if (s.lines.length) pos += s.lines.join('\n').length + 1;
+        out.push(o);
+    });
+    return out;
+}
+function olFoldKeys(secs) {   // "## Notes" can repeat — key by text + occurrence
+    const seen = {};
+    return secs.map(s => { const k = s.level + '|' + s.head.trim(); seen[k] = (seen[k] || 0) + 1; return k + '#' + seen[k]; });
+}
+function olLoadFolds() {
+    try { return JSON.parse(localStorage.getItem('labNotebook.folds.' + ol.docKey) || 'null'); } catch (e) { return null; }
+}
+function olSaveFolds() { try { localStorage.setItem('labNotebook.folds.' + ol.docKey, JSON.stringify(ol.folds)); } catch (e) {} }
+function olPrefKey() { return 'labNotebook.outline.' + ol.docKey; }
+function olWanted(text) {
+    let p = null; try { p = localStorage.getItem(olPrefKey()); } catch (e) {}
+    if (p === 'on') return true;
+    if (p === 'off') return false;
+    return OL_HEAD_TEST.test(text);
+}
+function olGrow(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
+
+// Which sections are hidden: a folded header hides its body and every deeper header under it
+function olHiddenMap() {
+    const keys = olFoldKeys(ol.secs);
+    const hidden = []; let foldLevel = 0;   // 0 = not inside a folded block
+    ol.secs.forEach((s, i) => {
+        if (foldLevel && s.level > 0 && s.level <= foldLevel) foldLevel = 0;
+        if (foldLevel && (s.level === 0 || s.level > foldLevel)) { hidden[i] = 'all'; return; }
+        hidden[i] = (s.level > 0 && ol.folds[keys[i]]) ? 'body' : '';
+        if (hidden[i] === 'body') foldLevel = s.level;
+    });
+    return hidden;
+}
+function olCountUnder(i) {        // lines inside section i, including deeper sub-sections
+    const lvl = ol.secs[i].level; let n = ol.secs[i].lines.filter(l => l.trim()).length;
+    for (let j = i + 1; j < ol.secs.length && (ol.secs[j].level > lvl || ol.secs[j].level === 0); j++)
+        n += 1 + ol.secs[j].lines.filter(l => l.trim()).length;
+    return n;
+}
+function olRender(focusAbs) {
+    const box = $('outline');
+    const keys = olFoldKeys(ol.secs);
+    const hidden = olHiddenMap();
+    box.innerHTML = ol.secs.map((s, i) => {
+        const h = hidden[i];
+        const head = s.level > 0 ? `
+            <div class="ol-head lv${s.level}" style="${h === 'all' ? 'display:none' : ''}">
+                <button class="ol-fold" data-i="${i}" title="${h === 'body' ? 'Expand' : 'Collapse'}">${h === 'body' ? '▸' : '▾'}</button>
+                <span class="ol-hash">${'#'.repeat(s.level)}</span>
+                <input class="ol-title" data-i="${i}" value="${escapeHtml(s.head)}" spellcheck="false">
+                ${h === 'body' ? `<span class="ol-count">${olCountUnder(i)} lines</span>` : ''}
+            </div>` : '';
+        return `<div class="ol-sec" data-i="${i}">${head}<textarea class="ol-body editor-textarea" data-i="${i}" rows="1" spellcheck="false"
+            placeholder="${s.level ? '' : 'Start typing…'}" style="${h ? 'display:none' : ''}">${escapeHtml(s.lines.join('\n'))}</textarea></div>`;
+    }).join('');
+    box.querySelectorAll('.ol-body').forEach(t => { if (t.style.display !== 'none') olGrow(t); });
+    if (focusAbs != null) olSetCaretAbs(focusAbs);
+    olRenderToc();
+}
+function olSync() {
+    const ta = $('editor-text');
+    const full = olJoin(ol.secs);
+    if (ta.value === full) return;
+    ta.value = full;
+    olSyncing = true;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    olSyncing = false;
+}
+let olSyncing = false;
+function olCaretAbs() {
+    const el = document.activeElement;
+    const lay = olLayout(ol.secs);
+    if (el && el.classList && el.classList.contains('ol-body')) return lay[+el.dataset.i].body + el.selectionStart;
+    if (el && el.classList && el.classList.contains('ol-title')) return lay[+el.dataset.i].body;
+    return null;
+}
+function olSetCaretAbs(abs) {
+    const lay = olLayout(ol.secs);
+    let k = 0;
+    for (let i = 0; i < lay.length; i++) if (lay[i].body <= abs) k = i;
+    olReveal(k);
+    const t = $('outline').querySelector(`.ol-body[data-i="${k}"]`);
+    if (!t) return;
+    const c = Math.max(0, Math.min(t.value.length, abs - lay[k].body));
+    t.focus(); t.setSelectionRange(c, c);
+    olScrollTo(t, c);
+}
+function olScrollTo(t, caret) {
+    const box = $('outline');
+    const linesBefore = t.value.slice(0, caret).split('\n').length - 1;
+    const lh = parseFloat(getComputedStyle(t).lineHeight) || 22;
+    const y = t.offsetTop - box.offsetTop + linesBefore * lh;
+    if (y < box.scrollTop + 40 || y > box.scrollTop + box.clientHeight - 60) box.scrollTop = Math.max(0, y - box.clientHeight / 3);
+}
+// Unfold k and every header above it that contains it
+function olReveal(k) {
+    const keys = olFoldKeys(ol.secs);
+    let lvl = ol.secs[k].level || 99, changed = false;
+    if (ol.folds[keys[k]] && ol.secs[k].level) { /* keep k's own fold unless we're going into its body */ }
+    for (let j = k; j >= 0; j--) {
+        const s = ol.secs[j];
+        if (j === k) { if (s.level && ol.folds[keys[j]]) { delete ol.folds[keys[j]]; changed = true; } continue; }
+        if (s.level > 0 && s.level < lvl) { if (ol.folds[keys[j]]) { delete ol.folds[keys[j]]; changed = true; } lvl = s.level; }
+    }
+    if (changed) { olSaveFolds(); olRender(); }
+}
+function olRestructure() {
+    clearTimeout(ol.restructTimer);
+    const abs = olCaretAbs();
+    ol.secs = olParse($('editor-text').value);
+    olRender(abs);
+}
+function olOpen() {          // (re)build from #editor-text for the current doc/page
+    ol.docKey = olDocKey();
+    const text = $('editor-text').value;
+    ol.active = !!state.editing && olWanted(text);
+    $('view-editor').classList.toggle('outline-on', ol.active);
+    $('ol-toggle').classList.toggle('on', ol.active);
+    $('ol-toggle').textContent = ol.active ? '📑 Outline' : '📄 Plain';
+    if (!ol.active) { $('outline').innerHTML = ''; olRenderToc(); return; }
+    ol.secs = olParse(text);
+    const saved = olLoadFolds();
+    if (saved) ol.folds = saved;
+    else {                    // first visit: fold every top-level section except the last one (DayLog friendly)
+        ol.folds = {};
+        const keys = olFoldKeys(ol.secs);
+        const levels = ol.secs.filter(s => s.level).map(s => s.level);
+        const top = levels.length ? Math.min(...levels) : 0;
+        const tops = ol.secs.map((s, i) => s.level === top ? i : -1).filter(i => i >= 0);
+        if (tops.length > 3) tops.slice(0, -1).forEach(i => { ol.folds[keys[i]] = true; });
+    }
+    olRender();
+}
+function olRefreshFromText() {   // #editor-text changed from outside (remote update, undo…)
+    if (!ol.active) { olRenderToc(); return; }
+    const abs = olCaretAbs();
+    ol.secs = olParse($('editor-text').value);
+    olRender(abs);
+}
+
+// ── events ──
+$('outline').addEventListener('input', e => {
+    const i = +e.target.dataset.i; const s = ol.secs[i]; if (!s) return;
+    if (e.target.classList.contains('ol-body')) {
+        s.lines = e.target.value === '' ? [] : e.target.value.split('\n');
+        olGrow(e.target);
+        olSync();
+        // typed a new "## header" line inside a body → re-split shortly
+        clearTimeout(ol.restructTimer);
+        if (OL_HEAD_TEST.test(e.target.value)) ol.restructTimer = setTimeout(olRestructure, 900);
+    } else if (e.target.classList.contains('ol-title')) {
+        const keysBefore = olFoldKeys(ol.secs);
+        const was = ol.folds[keysBefore[i]];
+        s.head = e.target.value.replace(/[\r\n]+/g, ' ');
+        s.raw = '#'.repeat(s.level) + ' ' + s.head;
+        const keysAfter = olFoldKeys(ol.secs);
+        if (was) { delete ol.folds[keysBefore[i]]; ol.folds[keysAfter[i]] = true; olSaveFolds(); }
+        olSync(); olRenderToc();
+    }
+});
+$('outline').addEventListener('focusout', e => {
+    if (e.target.classList && e.target.classList.contains('ol-body') && OL_HEAD_TEST.test(e.target.value)) setTimeout(olRestructure, 0);
+});
+$('outline').addEventListener('click', e => {
+    const b = e.target.closest('.ol-fold'); if (!b) return;
+    const i = +b.dataset.i, k = olFoldKeys(ol.secs)[i];
+    if (ol.folds[k]) delete ol.folds[k]; else ol.folds[k] = true;
+    olSaveFolds(); olRender();
+});
+$('outline').addEventListener('keydown', e => {
+    const t = e.target;
+    if (t.classList.contains('ol-title')) {
+        if (e.key === 'Enter') {        // Enter in a header → jump into its body
+            e.preventDefault();
+            const i = +t.dataset.i, k = olFoldKeys(ol.secs)[i];
+            if (ol.folds[k]) { delete ol.folds[k]; olSaveFolds(); olRender(); }
+            const b = $('outline').querySelector(`.ol-body[data-i="${i}"]`); if (b) { b.focus(); b.setSelectionRange(0, 0); }
+        }
+        return;
+    }
+    if (!t.classList.contains('ol-body')) return;
+    if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        t.setRangeText('\t', t.selectionStart, t.selectionEnd, 'end');
+        t.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+});
+
+// ── toolbar ──
+$('ol-toggle').addEventListener('click', () => {
+    if (!state.editing) return;
+    const on = !ol.active;
+    try { localStorage.setItem(olPrefKey(), on ? 'on' : 'off'); } catch (e) {}
+    if (!on) { olSync(); }
+    olOpen();
+});
+function olSetAll(collapsed) {
+    const keys = olFoldKeys(ol.secs);
+    ol.folds = {};
+    if (collapsed) ol.secs.forEach((s, i) => { if (s.level) ol.folds[keys[i]] = true; });
+    olSaveFolds(); olRender();
+}
+$('ol-collapse').addEventListener('click', () => olSetAll(true));
+$('ol-expand').addEventListener('click', () => olSetAll(false));
+$('ol-latest').addEventListener('click', () => {
+    const keys = olFoldKeys(ol.secs);
+    const levels = ol.secs.filter(s => s.level).map(s => s.level);
+    if (!levels.length) return;
+    const top = Math.min(...levels);
+    ol.folds = {};
+    let lastTop = -1;
+    ol.secs.forEach((s, i) => { if (s.level === top) lastTop = i; });
+    ol.secs.forEach((s, i) => { if (s.level && i < lastTop) ol.folds[keys[i]] = true; });
+    olSaveFolds(); olRender();
+    olJumpToSectionEnd(lastTop);
+});
+function olJumpToSectionEnd(i) {
+    if (i < 0) return;
+    // end of the section = end of its last sub-section body
+    let last = i;
+    for (let j = i + 1; j < ol.secs.length && ol.secs[j].level > ol.secs[i].level; j++) last = j;
+    olReveal(last);
+    const t = $('outline').querySelector(`.ol-body[data-i="${last}"]`);
+    if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); olScrollTo(t, t.value.length); }
+}
+// + Day: new header for today, copying the style of your last date header
+$('ol-day').addEventListener('click', () => {
+    if (!state.editing) return;
+    const text = $('editor-text').value;
+    const lines = text.split('\n');
+    let lastDateHead = null;
+    for (let k = lines.length - 1; k >= 0; k--) {
+        const m = lines[k].match(OL_HEAD);
+        if (m && qpRefreshDates(m[2]).spans.length) { lastDateHead = lines[k]; break; }
+    }
+    let head;
+    if (lastDateHead) head = qpRefreshDates(lastDateHead).text;
+    else {
+        const lv = (text.match(/^(#{1,6})\s/m) || [, '##'])[1];
+        head = lv + ' ' + qpDate() + ' ' + QP_DOW[new Date().getDay()];
+    }
+    const existing = lines.findIndex(l => l.trim() === head.trim());
+    if (existing < 0) {
+        const sep = text === '' ? '' : (text.endsWith('\n') ? '' : '\n');
+        $('editor-text').value = text + sep + head + '\n';
+        $('editor-text').dispatchEvent(new Event('input', { bubbles: true }));
+        if (!ol.active) { try { localStorage.setItem(olPrefKey(), 'on'); } catch (e) {} olOpen(); }
+        else olRefreshFromText();
+    }
+    if (ol.active) {
+        const idx = ol.secs.findIndex(s => s.raw.trim() === head.trim());
+        olJumpToSectionEnd(idx);
+    } else {
+        const ta = $('editor-text'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    }
+    qpToast(existing < 0 ? '📅 Added ' + head.replace(/^#+\s*/, '') : '📅 Jumped to today');
+});
+
+// ── 📑 Contents (works in Outline and Plain) ──
+function olHeaders() {
+    if (ol.active) return ol.secs.map((s, i) => ({ i, level: s.level, head: s.head })).filter(h => h.level);
+    const out = []; let off = 0;
+    $('editor-text').value.split('\n').forEach(line => {
+        const m = line.match(OL_HEAD);
+        if (m) out.push({ off, level: m[1].length, head: m[2] });
+        off += line.length + 1;
+    });
+    return out;
+}
+function olRenderToc() {
+    const hs = state.editing ? olHeaders() : [];
+    $('ol-bar').style.display = state.editing ? '' : 'none';
+    $('ol-toc-btn').disabled = !hs.length;
+    $('ol-toc-btn').textContent = '☰ Contents' + (hs.length ? ` (${hs.length})` : '');
+    ['ol-collapse', 'ol-expand', 'ol-latest'].forEach(id => $(id).style.display = ol.active ? '' : 'none');
+    const panel = $('ol-toc');
+    if (!panel.classList.contains('open')) return;
+    const min = hs.length ? Math.min(...hs.map(h => h.level)) : 1;
+    panel.innerHTML = hs.length ? hs.map((h, n) =>
+        `<button class="ol-toc-item" data-n="${n}" style="padding-left:${10 + (h.level - min) * 16}px">${h.level === min ? '<b>' : ''}${escapeHtml(h.head || '(untitled)')}${h.level === min ? '</b>' : ''}</button>`).join('')
+        : '<div class="ol-toc-empty">No headers yet. Start a line with # or ## to make one.</div>';
+}
+$('ol-toc-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    $('ol-toc').classList.toggle('open');
+    olRenderToc();
+    const items = $('ol-toc').querySelectorAll('.ol-toc-item');
+    if (items.length) items[items.length - 1].scrollIntoView({ block: 'nearest' });
+});
+document.addEventListener('click', e => { if (!e.target.closest('#ol-toc') && e.target.id !== 'ol-toc-btn') $('ol-toc').classList.remove('open'); });
+$('ol-toc').addEventListener('click', e => {
+    const b = e.target.closest('.ol-toc-item'); if (!b) return;
+    const h = olHeaders()[+b.dataset.n];
+    $('ol-toc').classList.remove('open');
+    if (ol.active) {
+        olReveal(h.i);
+        const head = $('outline').querySelector(`.ol-sec[data-i="${h.i}"]`);
+        if (head) $('outline').scrollTop = head.offsetTop - $('outline').offsetTop - 4;
+    } else {
+        const ta = $('editor-text');
+        const lineNo = ta.value.slice(0, h.off).split('\n').length - 1;
+        ta.focus(); ta.setSelectionRange(h.off, h.off);
+        const lh = parseFloat(getComputedStyle(ta).lineHeight) || 22;
+        ta.scrollTop = Math.max(0, lineNo * lh - 8);
+    }
+});
+
+// ─── ↶ ↷ Undo / redo (whole document, works on phones) ─────────────────
+// Snapshots of #editor-text. A snapshot is taken before an edit whenever you
+// paused ~0.7s, and always right before deleting a selection or cutting.
+const hist = { map: new Map(), key: '', applying: false, lastInput: 0 };
+function histCur() {
+    if (!hist.map.has(hist.key)) hist.map.set(hist.key, { stack: [$('editor-text').value], idx: 0 });
+    return hist.map.get(hist.key);
+}
+function histReset() {
+    hist.key = olDocKey();
+    const h = histCur();
+    if (h.stack[h.idx] !== $('editor-text').value) { h.stack = h.stack.slice(0, h.idx + 1); h.stack.push($('editor-text').value); h.idx = h.stack.length - 1; }
+    histButtons();
+}
+function histCommit() {
+    if (!state.editing) return;
+    const h = histCur(), v = $('editor-text').value;
+    if (h.stack[h.idx] === v) return;
+    h.stack = h.stack.slice(0, h.idx + 1);
+    h.stack.push(v);
+    if (h.stack.length > 300) h.stack.shift();
+    h.idx = h.stack.length - 1;
+    histButtons();
+}
+function histButtons() {
+    const h = state.editing ? histCur() : null;
+    const dirtyNow = h && h.stack[h.idx] !== $('editor-text').value;
+    $('btn-undo').disabled = !h || (h.idx <= 0 && !dirtyNow);
+    $('btn-redo').disabled = !h || h.idx >= h.stack.length - 1 || dirtyNow;
+}
+function histApply(text) {
+    const ta = $('editor-text');
+    const old = ta.value;
+    let at = 0; while (at < old.length && at < text.length && old[at] === text[at]) at++;   // first changed char
+    ta.value = text;
+    hist.applying = true;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));     // marks dirty + autosave + ticker
+    hist.applying = false;
+    if (ol.active) { ol.secs = olParse(text); olRender(at); }
+    else { ta.focus(); ta.setSelectionRange(at, at); }
+    histButtons();
+}
+$('btn-undo').addEventListener('click', () => {
+    const h = histCur();
+    histCommit();                 // keep what's on screen so ↷ can come back to it
+    if (h.idx <= 0) return;
+    h.idx--; histApply(h.stack[h.idx]);
+});
+$('btn-redo').addEventListener('click', () => {
+    const h = histCur();
+    if (h.idx >= h.stack.length - 1) return;
+    h.idx++; histApply(h.stack[h.idx]);
+});
+// keep the focused field's caret when tapping the buttons on desktop
+['btn-undo', 'btn-redo'].forEach(id => $(id).addEventListener('mousedown', e => e.preventDefault()));
+$('view-editor').addEventListener('beforeinput', e => {
+    if (hist.applying || !state.editing) return;
+    const t = e.target;
+    const bigDelete = /^delete|^insertFromPaste|^insertReplacementText/.test(e.inputType || '') && t.selectionStart !== t.selectionEnd;
+    if (bigDelete || Date.now() - hist.lastInput > 700 || /^(deleteByCut|historyUndo|historyRedo)$/.test(e.inputType)) histCommit();
+}, true);
+$('editor-text').addEventListener('input', () => {
+    if (hist.applying) return;
+    hist.lastInput = Date.now();
+    clearTimeout(hist.t);
+    hist.t = setTimeout(histCommit, 1500);       // settle the latest text too
+    histButtons();
+});
+// quick phrase / table / dragon inserts are single steps: snapshot before them
+['qp-grid', 'qp-now', 'tbl-insert', 'ol-day'].forEach(id => $(id).addEventListener('pointerdown', () => histCommit(), true));
+document.addEventListener('keydown', e => {       // Ctrl+Z / Ctrl+Y in outline mode act on the whole doc
+    if (!ol.active || !(e.ctrlKey || e.metaKey) || !state.editing) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); $('btn-undo').click(); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); $('btn-redo').click(); }
+});
+
+// ── hook into the existing editor lifecycle ──
+function olAfterLoad() { $('ol-toc').classList.remove('open'); olOpen(); histReset(); }
+(function () {
+    const wrap = (name, after) => {
+        const orig = window[name];
+        if (typeof orig !== 'function') return;
+        window[name] = function () { const r = orig.apply(this, arguments); after(); return r; };
+    };
+    wrap('openNotebookEditor', olAfterLoad);
+    wrap('openSopEditor', olAfterLoad);
+    wrap('switchPage', olAfterLoad);
+    wrap('addPage', olAfterLoad);
+    wrap('applyRemoteToEditor', () => { olRefreshFromText(); histCommit(); });
+})();
+$('btn-back').addEventListener('click', () => { if (!state.editing) { $('view-editor').classList.remove('outline-on'); ol.active = false; } });
 
 </script>
 
