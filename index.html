@@ -176,61 +176,6 @@
     font-size: 11px; color: var(--muted);
     display:flex; gap: 10px; align-items:center;
   }
-  /* Accession drop field */
-  .acc-drop-bar {
-    display:flex; align-items:center; gap:6px;
-    padding:5px 12px; background:var(--bg);
-    border-bottom:1px solid var(--border);
-  }
-  /* The pill. Carries the accession and is the thing you drag; it has to read
-     as grabbable at a glance or it just looks like a label. */
-  .acc-pill {
-    flex-shrink:0; cursor:grab; user-select:none;
-    display:inline-flex; align-items:center; gap:5px;
-    padding:3px 10px; border-radius:999px;
-    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-    font-size:11.5px; font-weight:700; letter-spacing:.5px;
-    background:rgba(148,163,184,.12); border:1px solid var(--border);
-    color:var(--muted);
-    transition:background .12s, color .12s, border-color .12s, transform .08s;
-  }
-  .acc-pill.acc-pill-live {
-    background:rgba(96,165,250,.16); border-color:var(--accent); color:var(--accent);
-  }
-  .acc-pill.acc-pill-live:hover { background:rgba(96,165,250,.28); transform:translateY(-1px); }
-  .acc-pill:active { cursor:grabbing; transform:scale(.97); }
-  .acc-pill.acc-pill-empty { opacity:.55; cursor:default; }
-  /* A new accession arriving is easy to miss when you are looking elsewhere,
-     so the field flashes once rather than changing silently. */
-  @keyframes accArrive {
-    0%   { background:rgba(34,197,94,.30); border-color:var(--green); }
-    100% { background:transparent; }
-  }
-  .acc-drop-input.acc-arrived { animation:accArrive 1.1s ease-out; }
-  .acc-drop-btn.acc-pinned { color:var(--accent); border-color:var(--accent); background:rgba(96,165,250,.12); }
-  .acc-drop-input {
-    flex:1; min-width:0;
-    background:transparent; color:var(--accent);
-    border:1px dashed var(--panel-2); border-radius:6px;
-    padding:4px 8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-    font-size:12px; letter-spacing:.5px; outline:none;
-    transition:border-color .12s, background .12s;
-  }
-  .acc-drop-input::placeholder { color:var(--muted); opacity:.5; letter-spacing:0; font-family:var(--ui,inherit); }
-  .acc-drop-input:focus { border-color:var(--accent); border-style:solid; }
-  /* The whole bar lights up on dragover — a 1px dashed outline is not enough
-     of a target to aim at while dragging. */
-  .acc-drop-bar.acc-over .acc-drop-input {
-    border-color:var(--green); border-style:solid;
-    background:rgba(34,197,94,.10); color:var(--green);
-  }
-  .acc-drop-btn {
-    flex-shrink:0; background:transparent; border:1px solid var(--border);
-    color:var(--muted); border-radius:6px; cursor:pointer;
-    font-size:11px; line-height:1; padding:4px 7px;
-  }
-  .acc-drop-btn:hover { color:var(--text); border-color:var(--panel-2); }
-  .acc-drop-btn:disabled { opacity:.35; cursor:default; }
   .pages-nav {
     padding: 6px 12px;
     background: var(--panel);
@@ -359,6 +304,53 @@
     border: none; display: block;
   }
 
+  /* ── 📡 Ticker strip ── */
+  #ticker-strip, #split-ticker {
+    display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0;
+    background: linear-gradient(90deg, #083344, #0c4a6e); color: #e0f2fe;
+    border-bottom: 1px solid #0e7490; padding: 6px 12px; font-size: 13px;
+  }
+  #split-ticker { flex: 1; border: 1px solid #0e7490; border-radius: 8px; padding: 5px 10px; }
+  .tk-ico { flex-shrink: 0; }
+  .tk-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .tk-dim { font-weight: 400; opacity: .7; }
+  .tk-time { flex-shrink: 0; font-variant-numeric: tabular-nums; color: #67e8f9; font-weight: 700; }
+  #btn-ticker.on { background: #0e7490; border-color: #22d3ee; }
+  body.pane-mode #ticker-strip { display: none !important; }
+
+  /* ── ⊞ Split screen ── */
+  #layout-menu {
+    display: none; position: fixed; top: 54px; right: 10px; z-index: 330;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45); padding: 6px;
+  }
+  #layout-menu.open { display: block; }
+  #layout-menu .split-pick { display: flex; flex-direction: column; gap: 4px; }
+  .split-pick button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 8px 12px; font-size: 13px; cursor: pointer; text-align: left; white-space: nowrap;
+  }
+  .split-pick button.active { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+  #split { display: none; }
+  body.split-on #app { display: none !important; }
+  body.split-on #split { display: flex; flex-direction: column; position: fixed; inset: 0; background: var(--bg); z-index: 5; }
+  #split-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--panel); border-bottom: 1px solid var(--border); }
+  #split-bar .split-pick { display: flex; gap: 4px; flex-shrink: 0; }
+  #split-bar .split-pick button { padding: 5px 10px; font-size: 15px; }
+  .split-grid { flex: 1; min-height: 0; display: grid; gap: 4px; padding: 4px; }
+  .split-grid.L2v { grid-template-columns: 1fr 1fr; }
+  .split-grid.L2h { grid-template-rows: 1fr 1fr; }
+  .split-grid.L4  { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .split-grid iframe { width: 100%; height: 100%; min-height: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+  /* compact chrome inside a pane */
+  body.pane-mode #btn-layout, body.pane-mode .btn-layout-alt, body.pane-mode #btn-logout { display: none; }
+  body.pane-mode .topbar { padding: 5px 8px; }
+  body.pane-mode .topbar h2 { font-size: 13px; }
+  body.pane-mode .tab { padding: 7px 4px; font-size: 11px; }
+  body.pane-mode #status:empty { display: none; }
+  body.pane-mode .qp-grid { max-height: 84px; }
+  body.pane-mode .qp-btn { padding: 6px; font-size: 12px; }
+
   /* ── Quick phrase dock ── */
   .editor-textarea { tab-size: 14; -moz-tab-size: 14; }
   #qp-dock {
@@ -434,11 +426,11 @@
   .qpe-row.flash { outline: 2px solid var(--accent); }
   .qpe-num { color: var(--accent); font-weight: 700; font-size: 13px; width: 20px; padding-top: 9px; text-align: center; }
   .qpe-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .qpe-fields input, .qpe-fields textarea {
+  .qpe-fields input[type=text], .qpe-fields textarea {
     width: 100%; box-sizing: border-box; background: var(--panel); color: var(--text);
     border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 14px; font-family: inherit;
   }
-  .qpe-fields input { font-size: 12px; color: var(--muted); }
+  .qpe-fields input[type=text] { font-size: 12px; color: var(--muted); }
   .qpe-fields textarea { resize: none; overflow: hidden; min-height: 38px; line-height: 1.4; }
   .qpe-fields input:focus, .qpe-fields textarea:focus { outline: 2px solid var(--accent); color: var(--text); }
   .qpe-side { display: flex; flex-direction: column; gap: 4px; }
@@ -448,6 +440,20 @@
   }
   .qpe-side button.del:hover { background: var(--red); }
   .qpe-side button:disabled { opacity: .3; }
+  .qpe-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12px; color: var(--muted); }
+  .qpe-opt { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .qpe-opt select {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 6px; font-size: 12px;
+  }
+  .qpe-opt input[type=checkbox] { width: 16px; height: 16px; }
+  .qpe-preview {
+    font-size: 12px; color: var(--accent); background: var(--panel); border-radius: 6px;
+    padding: 5px 8px; white-space: pre-wrap; word-break: break-word; border: 1px dashed var(--border);
+  }
+  .qpe-preview::before { content: 'Fills in: '; color: var(--muted); }
+  .qpe-preview mark { background: rgba(34,211,238,.18); color: #67e8f9; border-radius: 3px; padding: 0 2px; }
+  .qp-badge { margin-left: 4px; font-size: 10px; opacity: .8; }
   .qpe-saved { font-size: 11px; color: var(--green); min-width: 50px; text-align: right; }
 
   /* Table editor */
@@ -544,6 +550,7 @@
   <div class="topbar" id="topbar-list">
     <h2 id="topbar-title">📓 Lab Notebook</h2>
     <span class="room-tag" id="topbar-room"></span>
+    <button class="icon-btn" id="btn-layout" title="Split screen">⊞</button>
     <button class="icon-btn" id="btn-settings" title="AI settings">⚙️</button>
     <button class="icon-btn" id="btn-refresh" title="Refresh">🔄</button>
     <button class="icon-btn" id="btn-logout" title="Disconnect">⎋</button>
@@ -553,9 +560,14 @@
   <div class="topbar" id="topbar-editor" style="display:none;">
     <button class="icon-btn" id="btn-back">←</button>
     <input class="editor-title" id="editor-title" placeholder="Untitled">
+    <button class="icon-btn btn-layout-alt" title="Split screen">⊞</button>
+    <button class="icon-btn" id="btn-ticker" title="Make this notebook your ticker" style="display:none;">📡</button>
     <button class="icon-btn" id="btn-dragons" title="Turn lines into Persona City dragons">🐉</button>
     <button class="icon-btn danger" id="btn-delete" title="Delete">🗑</button>
   </div>
+
+  <!-- 📡 ticker: latest line of the chosen notebook -->
+  <div id="ticker-strip" style="display:none;" title="Open the ticker notebook"></div>
   
   <!-- Tabs -->
   <div class="tabs" id="tabs">
@@ -597,18 +609,6 @@
       <span id="editor-meta-type"></span>
       <span id="editor-meta-modified" style="flex:1; text-align:right;"></span>
     </div>
-    <!-- Accession drop field. Drag a capture row in from Diamond; nothing is
-         written into the note unless you press ↵. -->
-    <div class="acc-drop-bar" id="acc-drop-bar">
-      <span class="acc-pill" id="acc-drop-grip" draggable="true"
-            title="Drag me into any field — I land where you drop the cursor">⠿ ACC</span>
-      <input class="acc-drop-input" id="acc-drop-input" placeholder="waiting for a capture…"
-             spellcheck="false" autocomplete="off">
-      <button class="acc-drop-btn" id="acc-drop-pin"    title="Pin — stop new captures replacing this">📌</button>
-      <button class="acc-drop-btn" id="acc-drop-copy"   title="Copy">⧉</button>
-      <button class="acc-drop-btn" id="acc-drop-insert" title="Insert at the cursor in the note">↵</button>
-      <button class="acc-drop-btn" id="acc-drop-clear"  title="Clear">✕</button>
-    </div>
     <div class="pages-nav" id="pages-nav" style="display:none;"></div>
     <div class="editor-body">
       <textarea class="editor-textarea" id="editor-text" placeholder="Start typing…" spellcheck="false"></textarea>
@@ -635,6 +635,30 @@
 </div>
 
 
+<!-- ⊞ layout picker -->
+<div id="layout-menu">
+  <div class="split-pick">
+    <button data-layout="1">▣ Single</button>
+    <button data-layout="2v">◫ 2 side by side</button>
+    <button data-layout="2h">⬓ 2 stacked</button>
+    <button data-layout="4">⊞ 2 × 2</button>
+  </div>
+</div>
+
+<!-- ⊞ split view: each pane is this page in its own frame -->
+<div id="split">
+  <div id="split-bar">
+    <div class="split-pick">
+      <button data-layout="1" title="Back to one view">▣</button>
+      <button data-layout="2v" title="2 side by side">◫</button>
+      <button data-layout="2h" title="2 stacked">⬓</button>
+      <button data-layout="4" title="2 × 2">⊞</button>
+    </div>
+    <div id="split-ticker" style="display:none;" title="Open the ticker notebook in pane 1"></div>
+  </div>
+  <div class="split-grid" id="split-grid"></div>
+</div>
+
 <!-- Quick phrase editor -->
 <div class="big-scrim" id="qpe-scrim">
   <div class="big-sheet">
@@ -645,6 +669,9 @@
     </div>
     <div class="big-body">
       <p class="big-hint">Each box is one button. Type the text it should fill in; the short name is optional (it's what shows on the button). Changes save as you type and follow your name to any device.<br>
+      <b>Put a time or date anywhere in the text</b> and it updates to now, in the same style — <code>Walked the dog @7:30 PM -JRM</code>, <code>DNU Labeling Issue 11142026 JRM</code>, <code>2026-11-14</code>, <code>Nov 14, 2026</code>, <code>19:30</code>. The highlighted parts of the "Fills in" line are what will change; untick 🔄 on a phrase to keep its dates fixed.<br>
+      Use the 🕒 menu to also add the date/time before or after the phrase, and "Start on its own line" to make each tap a new log line.<br>
+      Exact formats: <code>{date:MMDDYYYY}</code> · <code>{date:YYYY-MM-DD}</code> · <code>{time:h:mm A}</code> · <code>{now:MM/DD/YY HH:mm}</code> · <code>{date:DDDD}</code> (weekday).<br>
       Fill-ins you can use inside a phrase: <code>{now}</code> 03/14/2026 02:05 PM · <code>{date}</code> 03/14/2026 · <code>{time}</code> 02:05 PM · <code>{tab}</code> next column · <code>{name}</code> your name.<br>
       Tip: long-press (or right-click) any button in the grid to jump straight to it here.</p>
       <div id="qpe-list"></div>
@@ -8202,8 +8229,7 @@ async function boot() {
     attachNotebooksListener();
     attachDragonsListener();
     attachQuickPhrases();
-    // Accession feed from Diamond — fills the ACC field in the editor.
-    try { if (window.nbAttachAccessionFeed) window.nbAttachAccessionFeed(); } catch (e) {}
+    if (typeof afterBoot === 'function') afterBoot();
 }
 
 $('btn-refresh').addEventListener('click', boot);
@@ -8291,6 +8317,7 @@ function rebuildNotebooksFromDesks(allDesks) {
     state.notebooks = all;
     renderNotebooksList();
     reconcileOpenNotebook(all);
+    if (typeof tickerRecompute === 'function') tickerRecompute();
 }
 
 // Live subscription so Roblox edits show up here without a manual refresh.
@@ -8468,6 +8495,7 @@ function openSopEditor(idx) {
     $('fab-new').style.display = 'none';
     $('editor-title').value = doc.title || '';
     $('editor-meta-type').innerHTML = `<span class="badge sop-badge">SOP</span>`;
+    $('btn-ticker').style.display = 'none';
     $('editor-meta-modified').textContent = doc.lastModified ? `modified ${fmtTime(doc.lastModified)}` : '';
     $('pages-nav').style.display = 'none';
     $('editor-text').value = doc.content || '';
@@ -8495,6 +8523,8 @@ function openNotebookEditor(idx) {
     $('fab-new').style.display = 'none';
     $('editor-title').value = nb.title;
     $('editor-meta-type').innerHTML = `<span class="badge nb-badge">NB</span> desk: ${escapeHtml(nb.deskName)}`;
+    $('btn-ticker').style.display = '';
+    if (typeof renderTicker === 'function') setTimeout(renderTicker, 0);
     $('editor-meta-modified').textContent = nb.lastModified ? `modified ${fmtTime(nb.lastModified)}` : '';
     renderPagesNav();
     $('editor-text').value = nb.pages[0] || '';
@@ -9173,6 +9203,10 @@ $('btn-dragons').addEventListener('click', async () => {
 // (cached in localStorage) so the grid follows the user to any device.
 const QP_LS = 'labNotebook.quickPhrases';
 const QP_COLLAPSE_LS = 'labNotebook.qpCollapsed';
+function qpCollapseKey() {
+    const p = new URLSearchParams(location.search).get('pane');
+    return p == null ? QP_COLLAPSE_LS : QP_COLLAPSE_LS + '.pane' + p + '.n' + (new URLSearchParams(location.search).get('n') || '');
+}
 const TBL_LS = 'labNotebook.tableDraft';
 const QP_STARTERS = [
     { label: 'Received', text: 'Sample received {now}' },
@@ -9198,12 +9232,177 @@ function qpNow() { const d = new Date(); return qpDate(d) + ' ' + qpTime(d); }
 function qpExpand(text) {
     const d = new Date();
     return String(text || '')
+        .replace(/\{(date|time|now):([^}]+)\}/gi, (_, k, f) => qpFormat(f, d))
         .replace(/\{now\}/gi, qpDate(d) + ' ' + qpTime(d))
         .replace(/\{date\}/gi, qpDate(d))
         .replace(/\{time\}/gi, qpTime(d))
         .replace(/\{tab\}/gi, '\t')
         .replace(/\{name\}/gi, state.playerName || '');
 }
+// ── Smart refresh: any date/time written inside a phrase is swapped for "now",
+//    keeping the way it was written. "@7:30 PM" → "@9:52 PM", "11142026" → "11262026",
+//    "2026-11-14" → "2026-11-26", "Nov 14, 2026" → "Nov 26, 2026". ──
+const QP_MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const QP_DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function qpP(n, w) { return String(n).padStart(w, '0'); }
+function qpKeepCase(sample, word) {
+    if (sample === sample.toUpperCase()) return word.toUpperCase();
+    if (sample === sample.toLowerCase()) return word.toLowerCase();
+    return word;
+}
+function qpOkMD(m, d) { return m >= 1 && m <= 12 && d >= 1 && d <= 31; }
+function qpOkYear(y) { const now = new Date().getFullYear(); return Math.abs(y - now) <= 15; }
+// Each detector: regex + fn(match, now) → replacement string or null (leave alone)
+const QP_DETECTORS = [
+    // Nov 14, 2026 · November 14 2026 · nov. 14, 2026
+    { re: /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)([a-z]*)(\.?)(\s+)(\d{1,2})(,?\s+)(\d{4})\b/gi,
+      fn: (m, d) => {
+          const full = m[2].length > 0 && m[1].length + m[2].length > 4;
+          let mon = full ? QP_MON[d.getMonth()] : QP_MON[d.getMonth()].slice(0, 3);
+          return qpKeepCase(m[1] + m[2], mon) + (full ? '' : m[3]) + m[4] + (m[5].length === 2 ? qpP(d.getDate(), 2) : d.getDate()) + m[6] + d.getFullYear();
+      } },
+    // 14 Nov 2026
+    { re: /\b(\d{1,2})(\s+)(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)([a-z]*)(\.?)(\s+)(\d{4})\b/gi,
+      fn: (m, d) => {
+          const full = m[4].length > 0 && m[3].length + m[4].length > 4;
+          const mon = full ? QP_MON[d.getMonth()] : QP_MON[d.getMonth()].slice(0, 3);
+          return (m[1].length === 2 ? qpP(d.getDate(), 2) : d.getDate()) + m[2] + qpKeepCase(m[3] + m[4], mon) + (full ? '' : m[5]) + m[6] + d.getFullYear();
+      } },
+    // 2026-11-14 · 2026/11/14
+    { re: /\b(\d{4})([-\/.])(\d{1,2})\2(\d{1,2})\b/g,
+      fn: (m, d) => (qpOkYear(+m[1]) && qpOkMD(+m[3], +m[4]))
+          ? d.getFullYear() + m[2] + (m[3].length === 2 ? qpP(d.getMonth() + 1, 2) : d.getMonth() + 1) + m[2] + (m[4].length === 2 ? qpP(d.getDate(), 2) : d.getDate())
+          : null },
+    // 11/14/2026 · 11-14-26 · 1.5.2026
+    { re: /\b(\d{1,2})([-\/.])(\d{1,2})\2(\d{4}|\d{2})\b/g,
+      fn: (m, d) => {
+          if (!qpOkMD(+m[1], +m[3])) return null;
+          const y = m[4].length === 4 ? +m[4] : 2000 + +m[4];
+          if (!qpOkYear(y)) return null;
+          return (m[1].length === 2 ? qpP(d.getMonth() + 1, 2) : d.getMonth() + 1) + m[2] +
+              (m[3].length === 2 ? qpP(d.getDate(), 2) : d.getDate()) + m[2] +
+              (m[4].length === 4 ? d.getFullYear() : qpP(d.getFullYear() % 100, 2));
+      } },
+    // 11/14 (month/day only, slash) — only when followed by a non-digit
+    { re: /(^|[^\d\/])(\d{1,2})\/(\d{1,2})(?![\d\/])/g, lead: true,
+      fn: (m, d) => qpOkMD(+m[2], +m[3]) && m[0].indexOf(':') < 0
+          ? (m[2].length === 2 ? qpP(d.getMonth() + 1, 2) : d.getMonth() + 1) + '/' + (m[3].length === 2 ? qpP(d.getDate(), 2) : d.getDate())
+          : null },
+    // 11142026 (MMDDYYYY) or 20261114 (YYYYMMDD) — 8 digits standing alone
+    { re: /(?<!\d)(\d{8})(?!\d)/g,
+      fn: (m, d) => {
+          const s = m[1];
+          const mdy = [+s.slice(0, 2), +s.slice(2, 4), +s.slice(4)];
+          if (qpOkMD(mdy[0], mdy[1]) && qpOkYear(mdy[2])) return qpP(d.getMonth() + 1, 2) + qpP(d.getDate(), 2) + d.getFullYear();
+          const ymd = [+s.slice(0, 4), +s.slice(4, 6), +s.slice(6)];
+          if (qpOkYear(ymd[0]) && qpOkMD(ymd[1], ymd[2])) return d.getFullYear() + qpP(d.getMonth() + 1, 2) + qpP(d.getDate(), 2);
+          return null;
+      } },
+    // 111426 (MMDDYY) — only if the YY is this year or last/next, to spare accession numbers
+    { re: /(?<!\d)(\d{6})(?!\d)/g,
+      fn: (m, d) => {
+          const s = m[1], mo = +s.slice(0, 2), dy = +s.slice(2, 4), yy = +s.slice(4);
+          const cur = d.getFullYear() % 100;
+          return qpOkMD(mo, dy) && Math.abs(yy - cur) <= 1 ? qpP(d.getMonth() + 1, 2) + qpP(d.getDate(), 2) + qpP(cur, 2) : null;
+      } },
+    // 7:30 PM · 07:30pm · 7:30 p.m. · 19:30 · 7:30:15 AM
+    { re: /(?<![\d:])(\d{1,2}):(\d{2})(?::(\d{2}))?(?:(\s?)([AaPp])(\.?)([Mm])(\.?))?(?![\d:])/g,
+      fn: (m, d) => {
+          const h = +m[1], mi = +m[2];
+          if (mi > 59 || h > 23) return null;
+          const sec = m[3] != null ? ':' + qpP(d.getSeconds(), 2) : '';
+          if (m[5]) {                                          // 12-hour with AM/PM
+              const h12 = d.getHours() % 12 || 12;
+              const pm = d.getHours() >= 12;
+              const a = m[5] === m[5].toLowerCase() ? (pm ? 'p' : 'a') : (pm ? 'P' : 'A');
+              const mm = m[7] === m[7].toLowerCase() ? 'm' : 'M';
+              return (m[1].length === 2 ? qpP(h12, 2) : h12) + ':' + qpP(d.getMinutes(), 2) + sec + (m[4] || '') + a + m[6] + mm + m[8];
+          }
+          if (h > 12 || (m[1].length === 2 && m[1][0] === '0') || h === 0) {   // looks 24-hour
+              return qpP(d.getHours(), m[1].length) + ':' + qpP(d.getMinutes(), 2) + sec;
+          }
+          return (d.getHours() % 12 || 12) + ':' + qpP(d.getMinutes(), 2) + sec;   // bare 12-hour
+      } },
+    // full weekday names follow today: "Monday" → "Thursday"
+    { re: /\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b/gi,
+      fn: (m, d) => qpKeepCase(m[0], QP_DOW[d.getDay()]) },
+];
+// Returns {text, spans:[[start,end],...]} — spans mark the refreshed parts in the NEW text.
+function qpRefreshDates(text, d) {
+    d = d || new Date();
+    text = String(text || '');
+    const hits = [];
+    const taken = (s, e) => hits.some(h => s < h.e && e > h.s);
+    // don't touch {tokens}
+    const tokenSpans = [];
+    text.replace(/\{[^}]*\}/g, (t, off) => { tokenSpans.push({ s: off, e: off + t.length }); return t; });
+    for (const det of QP_DETECTORS) {
+        det.re.lastIndex = 0;
+        let m;
+        while ((m = det.re.exec(text))) {
+            let s = m.index, e = m.index + m[0].length;
+            let prefix = '';
+            if (det.lead) { prefix = m[1]; s += prefix.length; }
+            if (taken(s, e) || tokenSpans.some(t => s < t.e && e > t.s)) continue;
+            const rep = det.fn(m, d);
+            if (rep == null) continue;
+            hits.push({ s, e, rep });
+            if (m[0].length === 0) det.re.lastIndex++;
+        }
+    }
+    hits.sort((a, b) => a.s - b.s);
+    let out = '', last = 0;
+    const spans = [];
+    for (const h of hits) {
+        out += text.slice(last, h.s);
+        spans.push([out.length, out.length + h.rep.length]);
+        out += h.rep;
+        last = h.e;
+    }
+    out += text.slice(last);
+    return { text: out, spans };
+}
+// {date:MMDDYYYY}  {time:h:mm A}  {now:MM/DD/YYYY hh:mm A}  — explicit formats
+function qpFormat(fmt, d) {
+    const H = d.getHours(), h12 = H % 12 || 12;
+    const map = {
+        YYYY: d.getFullYear(), YY: qpP(d.getFullYear() % 100, 2),
+        MMMM: QP_MON[d.getMonth()], MMM: QP_MON[d.getMonth()].slice(0, 3),
+        MM: qpP(d.getMonth() + 1, 2), M: d.getMonth() + 1,
+        DDDD: QP_DOW[d.getDay()], DDD: QP_DOW[d.getDay()].slice(0, 3),
+        DD: qpP(d.getDate(), 2), D: d.getDate(),
+        HH: qpP(H, 2), H: H, hh: qpP(h12, 2), h: h12,
+        mm: qpP(d.getMinutes(), 2), ss: qpP(d.getSeconds(), 2),
+        A: H < 12 ? 'AM' : 'PM', a: H < 12 ? 'am' : 'pm',
+    };
+    return fmt.replace(/YYYY|YY|MMMM|MMM|MM|M|DDDD|DDD|DD|D|HH|H|hh|h|mm|ss|A|a/g, t => map[t]);
+}
+// The full pipeline used by buttons, tooltips and the editor preview.
+// Returns {text, spans} where spans cover refreshed/stamped parts (for highlighting).
+function qpBuild(it, d) {
+    d = d || new Date();
+    let src = String(it.text || '');
+    let spans = [];
+    if (it.refresh !== false) { const r = qpRefreshDates(src, d); src = r.text; spans = r.spans; }
+    const before = src;
+    let out = qpApplyStamp(src, it.stamp);
+    // stamping only adds at the start or end — shift / add spans accordingly
+    const at = out.indexOf(before);
+    if (at > 0) { spans = spans.map(([s, e]) => [s + at, e + at]); spans.unshift([0, at]); }
+    else if (at === 0 && out.length > before.length) spans.push([before.length, out.length]);
+    else if (at < 0) spans = [[0, out.length]];
+    return { text: out, spans };
+}
+function qpPreviewHtml(it) {
+    const { text, spans } = qpBuild(it);
+    // expand {tokens} for display; spans before a token stay accurate, later ones are approximate → mark tokens too
+    let html = '', last = 0;
+    for (const [s, e] of spans) { html += escapeHtml(text.slice(last, s)) + '<mark>' + escapeHtml(text.slice(s, e)) + '</mark>'; last = e; }
+    html += escapeHtml(text.slice(last));
+    html = html.replace(/\{[^}]*\}/g, t => '<mark>' + escapeHtml(qpExpand(t.replace(/&amp;/g, '&'))) + '</mark>');
+    return html || ' ';
+}
+
 function qpToast(msg) {
     const t = $('qp-toast');
     t.textContent = msg; t.classList.add('show');
@@ -9257,10 +9456,41 @@ function qpInsertInto(el, text) {
     qpSel.set(el, [el.selectionStart, el.selectionEnd]);
     el.dispatchEvent(new Event('input', { bubbles: true }));
 }
-async function qpUse(text) {
-    const out = qpExpand(text);
+// Per-phrase time stamp: none | pre | pretime | post | posttime
+const QP_STAMPS = {
+    none:     'No time',
+    pre:      'Date & time first',
+    pretime:  'Time first',
+    post:     'Date & time after',
+    posttime: 'Time after',
+};
+function qpApplyStamp(text, stamp) {
+    const d = new Date(), full = qpDate(d) + ' ' + qpTime(d), t = qpTime(d);
+    text = String(text || '');
+    switch (stamp) {
+        case 'pre':      return text.trim() ? full + ' - ' + text : full;
+        case 'pretime':  return text.trim() ? t + ' - ' + text : t;
+        case 'post':     return text.trim() ? text.replace(/\s+$/, '') + ' - ' + full : full;
+        case 'posttime': return text.trim() ? text.replace(/\s+$/, '') + ' - ' + t : t;
+        default:         return text;
+    }
+}
+function qpUseItem(it) {
+    if (!it) return;
+    return qpUse(qpBuild(it).text, { ownLine: !!it.newline });
+}
+async function qpUse(text, opts) {
+    opts = opts || {};
+    let out = qpExpand(text);
     const el = qpResolveTarget();
-    if (el) { qpInsertInto(el, out); return; }
+    if (el) {
+        if (opts.ownLine && el.tagName === 'TEXTAREA') {
+            const sv = qpSel.get(el);
+            const pos = document.activeElement === el ? el.selectionStart : (sv ? sv[0] : el.value.length);
+            if (pos > 0 && el.value[pos - 1] !== '\n') out = '\n' + out;
+        }
+        qpInsertInto(el, out); return;
+    }
     qpToast((await qpCopy(out)) ? '📋 Copied — paste anywhere' : '⚠️ Copy blocked by browser');
 }
 
@@ -9273,7 +9503,8 @@ function qpRenderGrid() {
     }
     g.innerHTML = qp.items.map((it, i) => {
         const label = (it.label || '').trim() || (it.text || '').trim() || '(empty)';
-        return `<button class="qp-btn" data-i="${i}" title="${escapeHtml(qpExpand(it.text))}"><span class="qp-k">${i + 1}</span>${escapeHtml(label)}</button>`;
+        const badge = (it.stamp && it.stamp !== 'none' || (it.refresh !== false && qpRefreshDates(it.text).spans.length) ? '🕒' : '') + (it.newline ? '↵' : '');
+        return `<button class="qp-btn" data-i="${i}" title="${escapeHtml(qpExpand(qpBuild(it).text))}"><span class="qp-k">${i + 1}</span>${escapeHtml(label)}${badge ? `<span class="qp-badge">${badge}</span>` : ''}</button>`;
     }).join('');
 }
 function qpRefreshDock() {
@@ -9281,7 +9512,10 @@ function qpRefreshDock() {
     const show = editorOpen || ['sops', 'notebooks', 'dragons'].includes(state.tab);
     $('qp-dock').classList.toggle('show', show && $('app').classList.contains('active'));
     let collapsed = false;
-    try { collapsed = localStorage.getItem(QP_COLLAPSE_LS) === '1'; } catch (e) {}
+    try {
+        const v = localStorage.getItem(qpCollapseKey());
+        collapsed = v == null ? (typeof PANE_COUNT !== 'undefined' && PANE_COUNT >= 4) : v === '1';
+    } catch (e) {}
     $('qp-dock').classList.toggle('collapsed', collapsed);
     $('qp-title').textContent = '⚡ Quick phrases ' + (collapsed ? '▸' : '▾');
     // keep the ＋ button above the dock
@@ -9290,7 +9524,7 @@ function qpRefreshDock() {
 }
 $('qp-title').addEventListener('click', () => {
     const c = !$('qp-dock').classList.contains('collapsed');
-    try { localStorage.setItem(QP_COLLAPSE_LS, c ? '1' : '0'); } catch (e) {}
+    try { localStorage.setItem(qpCollapseKey(), c ? '1' : '0'); } catch (e) {}
     qpRefreshDock();
 });
 // keep the caret in the note on desktop when clicking dock buttons
@@ -9307,7 +9541,7 @@ $('qp-grid').addEventListener('click', e => {
     const b = e.target.closest('.qp-btn'); if (!b) return;
     if (qpPress && qpPress.long) { qpPress = null; return; }
     const it = qp.items[+b.dataset.i];
-    if (it) qpUse(it.text);
+    if (it) qpUseItem(it);
 });
 $('qp-grid').addEventListener('contextmenu', e => {
     const b = e.target.closest('.qp-btn'); if (!b) return;
@@ -9319,14 +9553,15 @@ $('qp-edit').addEventListener('click', () => qpOpenEditor());
 document.addEventListener('keydown', e => {
     if (!e.altKey || e.ctrlKey || e.metaKey || !$('qp-dock').classList.contains('show')) return;
     const n = parseInt(e.key, 10);
-    if (n >= 1 && n <= 9 && qp.items[n - 1]) { e.preventDefault(); qpUse(qp.items[n - 1].text); }
+    if (n >= 1 && n <= 9 && qp.items[n - 1]) { e.preventDefault(); qpUseItem(qp.items[n - 1]); }
     if (e.key === '0') { e.preventDefault(); qpUse('{now}'); }
 });
 
 // ── Storage / sync ──
 function qpNormalize(v) {
     const arr = v && v.items ? (Array.isArray(v.items) ? v.items : Object.values(v.items)) : null;
-    return arr ? arr.filter(Boolean).map(x => ({ id: x.id || qpId(), label: x.label || '', text: x.text || '' })) : null;
+    return arr ? arr.filter(Boolean).map(x => ({ id: x.id || qpId(), label: x.label || '', text: x.text || '',
+        stamp: QP_STAMPS[x.stamp] ? x.stamp : 'none', newline: !!x.newline, refresh: x.refresh !== false })) : null;
 }
 function qpLoadLocal() {
     try { const v = JSON.parse(localStorage.getItem(QP_LS) || 'null'); return v && qpNormalize(v) ? { items: qpNormalize(v), updatedAt: v.updatedAt || 0 } : null; }
@@ -9382,6 +9617,15 @@ function qpRenderEditor(focusIdx) {
             <div class="qpe-fields">
                 <textarea rows="1" data-f="text" placeholder="Text this button fills in…">${escapeHtml(it.text)}</textarea>
                 <input type="text" data-f="label" placeholder="Button name (optional — uses the text if blank)" value="${escapeHtml(it.label)}">
+                <div class="qpe-opts">
+                    <label class="qpe-opt">🕒
+                        <select data-f="stamp">${Object.entries(QP_STAMPS).map(([k, v]) =>
+                            `<option value="${k}" ${(it.stamp || 'none') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+                    </label>
+                    <label class="qpe-opt"><input type="checkbox" data-f="newline" ${it.newline ? 'checked' : ''}> Start on its own line</label>
+                    <label class="qpe-opt" title="Dates/times you typed in the text (7:30 PM, 11142026, 11/14/2026, Nov 14 2026…) become now, in the same format"><input type="checkbox" data-f="refresh" ${it.refresh !== false ? 'checked' : ''}> 🔄 Update dates/times in the text</label>
+                </div>
+                <div class="qpe-preview">${qpPreviewHtml(it)}</div>
             </div>
             <div class="qpe-side">
                 <button data-a="up" title="Move up" ${i === 0 ? 'disabled' : ''}>▲</button>
@@ -9401,10 +9645,16 @@ function qpRenderEditor(focusIdx) {
 }
 $('qpe-list').addEventListener('input', e => {
     const f = e.target.dataset.f; if (!f) return;
-    const i = +e.target.closest('.qpe-row').dataset.i;
-    qp.items[i][f] = e.target.value;
+    const row = e.target.closest('.qpe-row');
+    const i = +row.dataset.i;
+    qp.items[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     if (e.target.tagName === 'TEXTAREA') qpAutoGrow(e.target);
+    const pv = row.querySelector('.qpe-preview');
+    if (pv) pv.innerHTML = qpPreviewHtml(qp.items[i]);
     qpPersist();
+});
+$('qpe-list').addEventListener('change', e => {
+    if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') e.target.dispatchEvent(new Event('input', { bubbles: true }));
 });
 $('qpe-list').addEventListener('click', e => {
     const a = e.target.dataset.a; if (!a) return;
@@ -9421,7 +9671,7 @@ $('qpe-list').addEventListener('click', e => {
     qpPersist(); qpRenderEditor();
 });
 $('qpe-add').addEventListener('click', () => {
-    qp.items.push({ id: qpId(), label: '', text: '' });
+    qp.items.push({ id: qpId(), label: '', text: '', stamp: 'none', newline: false, refresh: true });
     qpPersist(); qpRenderEditor(qp.items.length - 1);
 });
 $('qpe-reset').addEventListener('click', () => {
@@ -9595,263 +9845,289 @@ $('editor-text').addEventListener('keydown', e => {
 new MutationObserver(qpRefreshDock).observe($('view-editor'), { attributes: true, attributeFilter: ['style'] });
 window.addEventListener('resize', qpRefreshDock);
 
-/* ══ Accession drop field ═══════════════════════════════════════════
-   Drag a capture row out of Diamond and onto the ACC bar in the editor.
-   Self-contained on purpose: it owns four elements by id, touches nothing
-   else, and writes into the note only when you press ↵. */
-(function () {
-  const bar    = document.getElementById('acc-drop-bar');
-  const input  = document.getElementById('acc-drop-input');
-  if (!bar || !input) return;
-  const bCopy  = document.getElementById('acc-drop-copy');
-  const bPin   = document.getElementById('acc-drop-pin');
-  const bIns   = document.getElementById('acc-drop-insert');
-  const bClear = document.getElementById('acc-drop-clear');
-  const LS_KEY = 'nb_acc_drop';
+// ─── 📡 Ticker line ───────────────────────────────────────────────────
+// One notebook is chosen as the ticker. Its most recent line (the last
+// non-empty line of its last non-empty page) is published to
+//   rooms/{ROOM}/tickers/{sanitizedName}
+// for Persona City / Diamond to show as a ticker bar. Contract (v1):
+//   { v:1, text, line, stamp|null, since, updatedAt, playerName, nameKey, nameLower,
+//     notebookId, notebookTitle, page, source:'lab-notebook' }
+// Which notebook is the ticker lives in rooms/{ROOM}/labNotebookPrefs/{name}/ticker.
+const TK_HEAD_FULL = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s*([AaPp][Mm])\s*(?:[-–—:|•·]\s*)?/;
+const TK_TAIL_FULL = /\s*(?:[-–—:|•·]\s*)?(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s*([AaPp][Mm])\s*$/;
+const TK_HEAD_TIME = /^\s*(\d{1,2}):(\d{2})\s*([AaPp][Mm])\s*(?:[-–—:|•·]\s*)?/;
+const TK_TAIL_TIME = /\s*(?:[-–—:|•·]\s*)?(\d{1,2}):(\d{2})\s*([AaPp][Mm])\s*$/;
+let tk = { cfg: null, cur: null, cfgRef: null, outRef: null, cfgCb: null, outCb: null, outLoaded: false, cfgLoaded: false, timer: null };
 
-  /* A dragged capture row arrives as "4029538 09:27:25 AM", and what you want
-     is 4029538. Seven digits with an optional A01-style suffix, which is how
-     the accessions are written everywhere else.
-     If nothing matches, the raw first line is kept rather than discarded —
-     dropping something unexpected should never silently swallow it. */
-  const ACC_RE = /\b(\d{7}(?:[A-Za-z]\d{2})?)\b/g;
-  function extract(raw) {
-    const text = String(raw || '');
-    const out = [];
-    let m;
-    ACC_RE.lastIndex = 0;
-    while ((m = ACC_RE.exec(text)) !== null) {
-      const v = m[1].toUpperCase();
-      if (out.indexOf(v) < 0) out.push(v);
-      if (out.length >= 20) break;        // a stray Copy All must not flood it
+function tkHour(h, ap) { h = (+h) % 12; return /p/i.test(ap) ? h + 12 : h; }
+function tkParse(line) {
+    let text = String(line || ''), stamp = null, m;
+    if ((m = text.match(TK_HEAD_FULL))) {
+        stamp = new Date(+m[3], +m[1] - 1, +m[2], tkHour(m[4], m[6]), +m[5]).getTime(); text = text.slice(m[0].length);
+    } else if ((m = text.match(TK_TAIL_FULL))) {
+        stamp = new Date(+m[3], +m[1] - 1, +m[2], tkHour(m[4], m[6]), +m[5]).getTime(); text = text.slice(0, m.index);
+    } else if ((m = text.match(TK_HEAD_TIME)) || (m = text.match(TK_TAIL_TIME))) {
+        const d = new Date(); d.setHours(tkHour(m[1], m[3]), +m[2], 0, 0);
+        if (d.getTime() > Date.now() + 5 * 60000) d.setDate(d.getDate() - 1);   // "11:50 PM" read after midnight
+        stamp = d.getTime();
+        text = m.index === 0 && text.match(TK_HEAD_TIME) ? text.slice(m[0].length) : text.slice(0, m.index);
     }
-    if (out.length) return out.join(' ');
-    return text.split('\n')[0].trim().slice(0, 120);
-  }
-
-  function setValue(v, remember) {
-    input.value = v;
-    if (remember !== false) { try { localStorage.setItem(LS_KEY, v); } catch (e) {} }
-    paint();
-  }
-  function paint() {
-    const v = input.value.trim();
-    const has = !!v;
-    [bCopy, bIns, bClear].forEach(b => { if (b) b.disabled = !has; });
-    const grip = document.getElementById('acc-drop-grip');
-    if (grip) {
-      // The pill shows what it is carrying, so there is no doubt what will
-      // land when you drop it.
-      grip.textContent = has ? '⠿ ' + v : '⠿ ACC';
-      grip.classList.toggle('acc-pill-live', has);
-      grip.classList.toggle('acc-pill-empty', !has);
-      grip.setAttribute('draggable', has ? 'true' : 'false');
-      grip.title = has
-        ? 'Drag me into any field — I land where you drop the cursor'
-        : 'Nothing to drag yet — capture an accession';
+    text = text.replace(/\t+/g, ' · ').replace(/\s+/g, ' ').trim();
+    return { text, stamp };
+}
+function tkLatestLine(pages) {
+    for (let p = pages.length - 1; p >= 0; p--) {
+        const lines = String(pages[p] || '').split('\n').filter(l => l.trim());
+        if (lines.length) return { line: lines[lines.length - 1].trim(), page: p };
     }
-  }
-
-  // restore the last one, so a reload does not lose what you parked there
-  try { input.value = localStorage.getItem(LS_KEY) || ''; } catch (e) {}
-  paint();
-
-  /* dragover MUST preventDefault or the browser refuses the drop outright —
-     this is the single most common reason a drop target silently does nothing.
-     It is set on the whole bar, not just the input, to give a target you can
-     actually hit while dragging. */
-  ['dragenter', 'dragover'].forEach(t => bar.addEventListener(t, (e) => {
-    e.preventDefault();
-    try { e.dataTransfer.dropEffect = 'copy'; } catch (err) {}
-    bar.classList.add('acc-over');
-  }));
-  ['dragleave', 'dragend'].forEach(t => bar.addEventListener(t, (e) => {
-    if (t === 'dragleave' && bar.contains(e.relatedTarget)) return;  // moving between children
-    bar.classList.remove('acc-over');
-  }));
-  bar.addEventListener('drop', (e) => {
-    e.preventDefault();
-    bar.classList.remove('acc-over');
-    let raw = '';
-    try {
-      const dt = e.dataTransfer;
-      raw = dt.getData('text/plain') || dt.getData('text') || dt.getData('text/uri-list') || '';
-    } catch (err) {}
-    if (!raw) return;
-    setValue(extract(raw));
-    input.focus();
-    try { input.select(); } catch (err) {}
-  });
-
-  // Typed or pasted in by hand gets the same parse, so the field always holds
-  // the same shape whichever way it was filled.
-  input.addEventListener('paste', (e) => {
-    let raw = '';
-    try { raw = (e.clipboardData || window.clipboardData).getData('text'); } catch (err) {}
-    if (!raw) return;
-    e.preventDefault();
-    setValue(extract(raw));
-  });
-  input.addEventListener('input', () => paint());
-  input.addEventListener('change', () => setValue(input.value.trim()));
-
-  if (bCopy) bCopy.addEventListener('click', () => {
-    const v = input.value.trim();
-    if (!v) return;
-    const done = () => { const t = bCopy.textContent; bCopy.textContent = '✓';
-                         setTimeout(() => { bCopy.textContent = t; }, 700); };
-    try {
-      navigator.clipboard.writeText(v).then(done, () => { input.select(); document.execCommand('copy'); done(); });
-    } catch (err) { try { input.select(); document.execCommand('copy'); done(); } catch (e2) {} }
-  });
-
-  /* The only thing that writes into the note, and only on this click.
-     Inserted at the caret rather than appended, and the existing save path is
-     triggered by dispatching a real input event instead of calling into the
-     editor's internals — that keeps the autosave honest without this block
-     needing to know how it works. */
-  if (bIns) bIns.addEventListener('click', () => {
-    const v = input.value.trim();
-    const ta = document.getElementById('editor-text');
-    if (!v || !ta) return;
-    const s = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
-    const e2 = ta.selectionEnd == null ? s : ta.selectionEnd;
-    ta.value = ta.value.slice(0, s) + v + ta.value.slice(e2);
-    const pos = s + v.length;
-    ta.focus();
-    try { ta.setSelectionRange(pos, pos); } catch (err) {}
-    ta.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-
-  if (bClear) bClear.addEventListener('click', () => { setValue(''); input.focus(); });
-
-  /* ── Drag OUT ────────────────────────────────────────────────────
-     The grip carries the accession to wherever you need it next. An <input>
-     will not start a drag from its own value unless the text happens to be
-     selected, so the handle is a separate element that sets the payload
-     explicitly. */
-  const grip = document.getElementById('acc-drop-grip');
-  if (grip) {
-    grip.addEventListener('dragstart', (e) => {
-      const v = input.value.trim();
-      if (!v) { e.preventDefault(); return; }
-      try {
-        e.dataTransfer.setData('text/plain', v);
-        e.dataTransfer.effectAllowed = 'copy';
-      } catch (err) {}
+    return null;
+}
+function tkPersonaNameLower() {
+    return String(state.playerName || '').trim().toLowerCase().replace(/[.#$\[\]\/]/g, '_');
+}
+function tkSourcePages() {
+    if (!tk.cfg || tk.cfg.nbId == null) return null;
+    const id = String(tk.cfg.nbId);
+    if (state.editing && state.editing.kind === 'nb' && String(state.editing.payload.id) === id) {
+        const pages = state.editing.payload.pages.slice();
+        pages[state.editing.currentPage] = $('editor-text').value;       // live, before save
+        return { pages, title: $('editor-title').value || state.editing.payload.title };
+    }
+    const nb = state.notebooks.find(n => String(n.id) === id);
+    return nb ? { pages: nb.pages, title: nb.title } : null;
+}
+function tickerRecompute() {
+    if (!tk.outLoaded || !tk.cfgLoaded || !tk.outRef) return;
+    const src = tkSourcePages();
+    if (!src) return;
+    const latest = tkLatestLine(src.pages);
+    if (!latest) return;
+    const { text, stamp } = tkParse(latest.line);
+    const cur = tk.cur;
+    if (cur && cur.line === latest.line && String(cur.notebookId) === String(tk.cfg.nbId)) return;
+    const since = stamp || (cur && cur.text === text ? cur.since : Date.now());
+    const out = {
+        v: 1, text, line: latest.line, stamp: stamp || null, since,
+        updatedAt: Date.now(), playerName: state.playerName,
+        nameKey: state.sanitizedName, nameLower: tkPersonaNameLower(),
+        notebookId: tk.cfg.nbId, notebookTitle: src.title || '', page: latest.page,
+        source: 'lab-notebook',
+    };
+    tk.cur = out;
+    renderTicker();
+    tk.outRef.set(out).catch(e => console.warn('[TICKER] publish failed', e));
+}
+function attachTicker() {
+    if (!state.room || !state.sanitizedName) return;
+    if (tk.cfgRef && tk.cfgCb) tk.cfgRef.off('value', tk.cfgCb);
+    if (tk.outRef && tk.outCb) tk.outRef.off('value', tk.outCb);
+    tk.cfgRef = db.ref(`rooms/${state.room}/labNotebookPrefs/${state.sanitizedName}/ticker`);
+    tk.outRef = db.ref(`rooms/${state.room}/tickers/${state.sanitizedName}`);
+    tk.outLoaded = tk.cfgLoaded = false;
+    tk.cfgCb = tk.cfgRef.on('value', snap => { tk.cfg = snap.val(); tk.cfgLoaded = true; tickerRecompute(); renderTicker(); });
+    tk.outCb = tk.outRef.on('value', snap => { tk.cur = snap.val(); tk.outLoaded = true; tickerRecompute(); renderTicker(); });
+    clearInterval(tk.timer);
+    tk.timer = setInterval(renderTicker, 30000);
+}
+let tkTypeTimer = null;
+$('editor-text').addEventListener('input', () => {
+    if (!tk.cfg || !state.editing || state.editing.kind !== 'nb') return;
+    if (String(state.editing.payload.id) !== String(tk.cfg.nbId)) return;
+    clearTimeout(tkTypeTimer);
+    tkTypeTimer = setTimeout(tickerRecompute, 1200);
+});
+function tkElapsed(ms) {
+    if (ms < 0) ms = 0;
+    const m = Math.floor(ms / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + 'm';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ' + (m % 60) + 'm';
+    return Math.floor(h / 24) + 'd ' + (h % 24) + 'h';
+}
+function tkStripHtml() {
+    if (!tk.cfg || tk.cfg.nbId == null) return '';
+    const cur = tk.cur;
+    if (!cur || String(cur.notebookId) !== String(tk.cfg.nbId)) {
+        return `<span class="tk-ico">📡</span><span class="tk-text tk-dim">Ticker: ${escapeHtml(tk.cfg.title || 'notebook')} — waiting for a line…</span>`;
+    }
+    const since = cur.since || cur.updatedAt;
+    return `<span class="tk-ico">📡</span><span class="tk-text">${escapeHtml(cur.text || cur.line || '')}</span>` +
+        `<span class="tk-time" title="since ${escapeHtml(qpDate(new Date(since)) + ' ' + qpTime(new Date(since)))}">⏱ ${tkElapsed(Date.now() - since)}</span>`;
+}
+function renderTicker() {
+    const html = tkStripHtml();
+    ['ticker-strip', 'split-ticker'].forEach(id => {
+        const el = $(id); if (!el) return;
+        el.innerHTML = html;
+        el.style.display = html ? '' : 'none';
     });
-  }
-
-  /* ── Pin ─────────────────────────────────────────────────────────
-     Freezes the field so an incoming capture cannot replace what you are
-     part-way through using. Without it, capturing the next accession while
-     you are dragging this one out swaps the value underneath you. */
-  const LS_PIN = 'nb_acc_pin';
-  const isPinned = () => { try { return localStorage.getItem(LS_PIN) === '1'; } catch (e) { return false; } };
-  function paintPin() {
-    if (!bPin) return;
-    const on = isPinned();
-    bPin.classList.toggle('acc-pinned', on);
-    bPin.title = on ? 'Pinned — new captures will NOT replace this. Click to unpin.'
-                    : 'Pin — stop new captures replacing this';
-    bPin.disabled = false;      // the pin stays usable even when empty
-  }
-  if (bPin) {
-    bPin.addEventListener('click', () => {
-      try { localStorage.setItem(LS_PIN, isPinned() ? '0' : '1'); } catch (e) {}
-      paintPin();
-    });
-    paintPin();
-  }
-
-  /* ── Auto-fill from Diamond ──────────────────────────────────────
-     Diamond writes the accession it just captured to
-     rooms/<room>/dh_sync/lastAccession, and this picks it up. Firebase
-     replays the current value on attach, so the timestamp is what stops a
-     reload from re-announcing an accession you captured an hour ago — and
-     what stops a dropped connection re-applying the same one on reconnect. */
-  let lastSeenTs = 0;
-  try { lastSeenTs = +(localStorage.getItem('nb_acc_ts') || 0) || 0; } catch (e) {}
-
-  window.nbAttachAccessionFeed = function () {
-    try {
-      /* `db` and `state` are top-level const/let in an earlier <script>, which
-         makes them GLOBAL LEXICAL bindings — reachable by name from here, but
-         NOT properties of window. Testing window.state is always undefined,
-         which silently disabled this whole feed. typeof is the check that
-         works for both, and does not throw if the name is absent. */
-      if (typeof db === 'undefined' || !db) return false;
-      if (typeof state === 'undefined' || !state || !state.room) return false;
-      if (window.__nbAccFeedOn) return true;       // boot() can be called again
-      window.__nbAccFeedOn = true;
-      input.placeholder = 'waiting for a capture…';
-      db.ref('rooms/' + state.room + '/dh_sync/lastAccession').on('value', (snap) => {
-        const d = snap.val();
-        if (!d || !d.acc) return;
-        const ts = +d.ts || 0;
-        if (ts && ts <= lastSeenTs) return;        // already shown, or stale replay
-        lastSeenTs = ts;
-        try { localStorage.setItem('nb_acc_ts', String(ts)); } catch (e) {}
-        if (isPinned()) return;                    // you are using the old one
-        setValue(extract(String(d.acc)));
-        input.classList.remove('acc-arrived');
-        void input.offsetWidth;                    // restart the animation
-        input.classList.add('acc-arrived');
-      });
-      return true;
-    } catch (e) { console.warn('[nb] accession feed failed', e); return false; }
-  };
-  /* boot() calls this once you connect. The retries cover the window before
-     that — and make the state visible rather than leaving a field that just
-     sits there saying "waiting" whether or not anything is listening. */
-  input.placeholder = 'connect to a room first…';
-  let attachTries = 0;
-  (function tryAttach() {
-    let onNow = false;
-    try { onNow = window.nbAttachAccessionFeed(); } catch (e) {}
-    if (onNow) return;
-    if (++attachTries > 40) {                      // ~60s, then stop trying
-      input.placeholder = 'accession feed not connected';
-      return;
+    const b = $('btn-ticker');
+    if (b) {
+        const on = !!(tk.cfg && state.editing && state.editing.kind === 'nb' && String(state.editing.payload.id) === String(tk.cfg.nbId));
+        b.classList.toggle('on', on);
+        b.title = on ? 'This notebook is your ticker (tap to stop)' : 'Make this notebook your ticker';
     }
-    setTimeout(tryAttach, 1500);
-  })();
+}
+async function tkOpenSource() {
+    if (!tk.cfg) return;
+    const idx = state.notebooks.findIndex(n => String(n.id) === String(tk.cfg.nbId));
+    if (idx < 0) { qpToast('Ticker notebook not found'); return; }
+    if (state.editing && state.editing.kind === 'nb' && String(state.editing.payload.id) === String(tk.cfg.nbId)) return;
+    if (state.dirty && !confirm('You have unsaved changes. Leave anyway?')) return;
+    state.dirty = false;
+    switchTab('notebooks');
+    openNotebookEditor(idx);
+    const latest = tkLatestLine(state.notebooks[idx].pages);
+    if (latest && latest.page > 0) switchPage(latest.page);
+    const ta = $('editor-text'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    ta.scrollTop = ta.scrollHeight;
+}
+$('ticker-strip').addEventListener('click', tkOpenSource);
+$('btn-ticker').addEventListener('click', async () => {
+    if (!state.editing || state.editing.kind !== 'nb' || !tk.cfgRef) return;
+    const nb = state.editing.payload;
+    if (nb.id == null) { alert('Save this notebook once first, then set it as the ticker.'); return; }
+    const isThis = tk.cfg && String(tk.cfg.nbId) === String(nb.id);
+    try {
+        if (isThis) {
+            if (!confirm('Stop using this notebook as your ticker?\n\nPersona City / Diamond will stop showing it.')) return;
+            await tk.cfgRef.remove();
+            await tk.outRef.remove();
+            qpToast('📡 Ticker off');
+        } else {
+            if (tk.cfg && !confirm(`Switch your ticker from "${tk.cfg.title || 'another notebook'}" to this one?`)) return;
+            tk.cur = null;
+            await tk.cfgRef.set({ nbId: nb.id, title: $('editor-title').value || nb.title || '', deskName: nb.sanitizedDeskName || '', setAt: Date.now() });
+            qpToast('📡 Ticker on — your latest line is live');
+        }
+    } catch (e) { alert('Ticker update failed: ' + e.message); }
+});
 
-  /* ── Dropping the pill into any field ────────────────────────────
-     Deliberately does NOT preventDefault. The browser already inserts dropped
-     text/plain at the exact caret position you dropped on — reimplementing
-     that means converting drop coordinates to a character offset, which
-     caretRangeFromPoint does not do reliably inside a <textarea>, and it
-     would be worse than what is built in.
+// ─── ⊞ Split screen (1 / 2 / 2 / 4 panes) ─────────────────────────────
+// Each pane is this same page in an iframe (?pane=N) that signs in with the
+// saved room/name, so every pane is a full independent notebook.
+const PANE = (() => { const v = new URLSearchParams(location.search).get('pane'); return v == null ? null : (parseInt(v, 10) || 0); })();
+const PANE_COUNT = parseInt(new URLSearchParams(location.search).get('n'), 10) || 0;
+const LAYOUT_LS = 'labNotebook.layout';
+const LAYOUTS = { '1': 1, '2v': 2, '2h': 2, '4': 4 };
+function paneKey() { return 'labNotebook.pane.' + PANE; }
+function paneSave(patch) {
+    if (PANE == null) return;
+    let st = {};
+    try { st = JSON.parse(localStorage.getItem(paneKey()) || '{}'); } catch (e) {}
+    Object.assign(st, patch);
+    try { localStorage.setItem(paneKey(), JSON.stringify(st)); } catch (e) {}
+}
+// Lets the parent flush unsaved edits before it removes a pane
+window.__nbFlush = async () => { try { if (state.editing && state.dirty) await save(true); } catch (e) {} };
 
-     What IS missing is the notification. A native drop mutates .value without
-     firing anything, so autosave, live previews and any framework-bound field
-     never learn the text changed — the classic "it looks right until you
-     reload" bug. One input event after the fact fixes that, and is the only
-     thing this handler does.
+if (PANE != null) {
+    document.body.classList.add('pane-mode');
+    // remember what each pane shows
+    const _switchTab = switchTab;
+    switchTab = function (t) { _switchTab(t); paneSave({ tab: t, open: null }); };
+    const _openNb = openNotebookEditor;
+    openNotebookEditor = function (idx) {
+        _openNb(idx);
+        const nb = state.notebooks[idx];
+        if (nb) paneSave({ open: { kind: 'nb', id: nb.id, page: 0 } });
+    };
+    const _openSop = openSopEditor;
+    openSopEditor = function (idx) {
+        _openSop(idx);
+        const d = state.sops[idx];
+        if (d) paneSave({ open: { kind: 'sop', id: d.id, title: d.title } });
+    };
+    const _switchPage = switchPage;
+    switchPage = function (p) {
+        _switchPage(p);
+        if (state.editing && state.editing.kind === 'nb') paneSave({ open: { kind: 'nb', id: state.editing.payload.id, page: p } });
+    };
+    $('btn-back').addEventListener('click', () => { if (!state.editing) paneSave({ open: null }); });
+}
+let paneRestored = false;
+function paneRestore() {
+    if (PANE == null || paneRestored) return;
+    paneRestored = true;
+    let st = {};
+    try { st = JSON.parse(localStorage.getItem(paneKey()) || '{}'); } catch (e) {}
+    // sensible first-time defaults: pane 1 notebooks, 2 SOPs, 3 dragons, 4 labels
+    const defTab = ['notebooks', 'sops', 'dragons', 'labels'][PANE % 4];
+    switchTab(st.tab || defTab);
+    const o = st.open;
+    if (!o) return;
+    if (o.kind === 'nb') {
+        const idx = state.notebooks.findIndex(n => String(n.id) === String(o.id));
+        if (idx >= 0) {
+            if (state.tab !== 'notebooks') switchTab('notebooks');
+            openNotebookEditor(idx);
+            if (o.page && o.page < state.notebooks[idx].pages.length) switchPage(o.page);
+        }
+    } else if (o.kind === 'sop') {
+        const idx = state.sops.findIndex(d => (o.id && d.id === o.id) || (!o.id && d.title === o.title));
+        if (idx >= 0) { if (state.tab !== 'sops') switchTab('sops'); openSopEditor(idx); }
+    }
+}
 
-     Scoped to the next tick because the value is not updated until the
-     browser's own drop handling has run. */
-  document.addEventListener('drop', (e) => {
-    const t = e.target;
-    if (!t || bar.contains(t)) return;                  // our own field has its own handler
-    const tag = t.tagName;
-    const editable = tag === 'TEXTAREA' ||
-                     (tag === 'INPUT' && !/^(checkbox|radio|button|submit|file|range|color)$/i.test(t.type || 'text')) ||
-                     (t.isContentEditable === true);
-    if (!editable) return;
-    setTimeout(() => {
-      try {
-        t.dispatchEvent(new Event('input',  { bubbles: true }));
-        t.dispatchEvent(new Event('change', { bubbles: true }));
-      } catch (err) {}
-    }, 0);
-  }, true);
+function currentLayout() { try { const v = localStorage.getItem(LAYOUT_LS); return LAYOUTS[v] ? v : '1'; } catch (e) { return '1'; } }
+async function applyLayout(mode) {
+    if (PANE != null) return;
+    if (!LAYOUTS[mode]) mode = '1';
+    try { localStorage.setItem(LAYOUT_LS, mode); } catch (e) {}
+    const grid = $('split-grid');
+    const n = LAYOUTS[mode];
+    const frames = Array.from(grid.querySelectorAll('iframe'));
+    // flush + drop panes we no longer need (and all of them if the count changes the URL)
+    for (let i = 0; i < frames.length; i++) {
+        const keep = n > 1 && i < n && frames[i].dataset.n === String(n);
+        if (!keep) {
+            try { if (frames[i].contentWindow.__nbFlush) await frames[i].contentWindow.__nbFlush(); } catch (e) {}
+            frames[i].remove();
+        }
+    }
+    document.querySelectorAll('.split-pick button').forEach(b => b.classList.toggle('active', b.dataset.layout === mode));
+    if (n === 1) {
+        document.body.classList.remove('split-on');
+        $('layout-menu').classList.remove('open');
+        if (typeof qpRefreshDock === 'function') qpRefreshDock();
+        return;
+    }
+    if (state.editing && state.dirty) await save(true);
+    document.body.classList.add('split-on');
+    grid.className = 'split-grid L' + mode;
+    for (let i = grid.querySelectorAll('iframe').length; i < n; i++) {
+        const f = document.createElement('iframe');
+        f.dataset.n = String(n);
+        f.src = location.pathname + '?pane=' + i + '&n=' + n;
+        f.title = 'Pane ' + (i + 1);
+        grid.appendChild(f);
+    }
+    $('layout-menu').classList.remove('open');
+}
+document.querySelectorAll('#btn-layout, .btn-layout-alt').forEach(b =>
+    b.addEventListener('click', e => { e.stopPropagation(); $('layout-menu').classList.toggle('open'); }));
+document.addEventListener('click', e => { if (!e.target.closest('#layout-menu')) $('layout-menu').classList.remove('open'); });
+document.querySelectorAll('.split-pick button').forEach(b => b.addEventListener('click', () => applyLayout(b.dataset.layout)));
+$('split-ticker').addEventListener('click', () => {
+    const f = $('split-grid').querySelector('iframe');
+    try { f.contentWindow.tkOpenSource && f.contentWindow.tkOpenSource(); } catch (e) {}
+});
 
-  // Reachable from the console or a bookmarklet if you ever want to push a
-  // value in from somewhere else.
-  window.nbSetAccession = (v) => setValue(extract(v));
-})();
+// Called at the end of boot()
+let afterBootDone = false;
+function afterBoot() {
+    attachTicker();
+    paneRestore();
+    if (!afterBootDone && PANE == null && currentLayout() !== '1') applyLayout(currentLayout());
+    afterBootDone = true;
+}
+
+// Panes sign straight in with the room/name the main window saved
+if (PANE != null) {
+    const r = localStorage.getItem(LS.room), nm = localStorage.getItem(LS.name);
+    if (r && nm) { $('setup-room').value = r; $('setup-name').value = nm; $('setup-go').click(); }
+}
 
 </script>
 
