@@ -418,6 +418,7 @@
 
   /* ── Quick phrase dock ── */
   .editor-textarea { tab-size: 14; -moz-tab-size: 14; }
+  #editor-text { padding-bottom: 40vh; }   /* room so the last line can scroll up to the middle */
   #qp-dock {
     display: none; flex-shrink: 0;
     background: var(--panel); border-top: 1px solid var(--border);
@@ -9536,6 +9537,7 @@ function qpInsertInto(el, text) {
     el.setRangeText(text, s, e, 'end');
     qpSel.set(el, [el.selectionStart, el.selectionEnd]);
     el.dispatchEvent(new Event('input', { bubbles: true }));
+    if (typeof centerCaret === 'function') requestAnimationFrame(() => centerCaret(el, true));
 }
 // Per-phrase time stamp: none | pre | pretime | post | posttime
 const QP_STAMPS = {
@@ -10356,13 +10358,56 @@ function olSetCaretAbs(abs) {
     t.focus(); t.setSelectionRange(c, c);
     olScrollTo(t, c);
 }
-function olScrollTo(t, caret) {
-    const box = $('outline');
-    const linesBefore = t.value.slice(0, caret).split('\n').length - 1;
-    const lh = parseFloat(getComputedStyle(t).lineHeight) || 22;
-    const y = t.offsetTop - box.offsetTop + linesBefore * lh;
-    if (y < box.scrollTop + 40 || y > box.scrollTop + box.clientHeight - 60) box.scrollTop = Math.max(0, y - box.clientHeight / 3);
+function olScrollTo(t, caret) { centerCaret(t, true); }
+
+// ── Keep the cursor in view: measure its real Y (wrapped lines included) with a hidden copy ──
+let _caretMirror = null;
+function caretY(ta, pos) {
+    const cs = getComputedStyle(ta);
+    if (!_caretMirror) {
+        _caretMirror = document.createElement('div');
+        _caretMirror.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;';
+        document.body.appendChild(_caretMirror);
+    }
+    const m = _caretMirror;
+    ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textTransform',
+     'wordSpacing', 'textIndent', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+     'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'boxSizing', 'tabSize']
+        .forEach(k => { m.style[k] = cs[k]; });
+    m.style.borderStyle = 'solid';
+    m.style.width = ta.offsetWidth + 'px';
+    m.textContent = ta.value.slice(0, pos);
+    const mark = document.createElement('span');
+    mark.textContent = '\u200b';
+    m.appendChild(mark);
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4 || 20;
+    return { y: mark.offsetTop, lh };
 }
+// force=true: always put the cursor line in the middle. false: only when it's near/over an edge.
+function centerCaret(el, force) {
+    if (!el || !el.isConnected || el.offsetParent === null) return;
+    const pos = el.selectionEnd != null ? el.selectionEnd : el.value.length;
+    const { y, lh } = caretY(el, pos);
+    let box, target;
+    if (el.classList && el.classList.contains('ol-body')) {
+        box = $('outline');
+        const elTop = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+        target = elTop + y;
+    } else if (el.tagName === 'TEXTAREA') {
+        box = el; target = y;
+    } else return;
+    const h = box.clientHeight;
+    const rel = target - box.scrollTop;
+    if (force || rel < h * 0.12 || rel + lh > h * 0.8) box.scrollTop = Math.max(0, target - h / 2 + lh / 2);
+}
+// typing / Enter: keep the cursor comfortably inside the box
+document.addEventListener('input', e => {
+    const t = e.target;
+    if (t && (t.id === 'editor-text' || (t.classList && t.classList.contains('ol-body')))) {
+        if (t.id === 'editor-text' && t.offsetParent === null) return;      // hidden behind the outline
+        requestAnimationFrame(() => centerCaret(t, false));
+    }
+}, true);
 // Unfold k and every header above it that contains it
 function olReveal(k) {
     const keys = olFoldKeys(ol.secs);
