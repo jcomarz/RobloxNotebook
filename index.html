@@ -520,6 +520,23 @@
   .qpe-preview::before { content: 'Fills in: '; color: var(--muted); }
   .qpe-preview mark { background: rgba(34,211,238,.18); color: #67e8f9; border-radius: 3px; padding: 0 2px; }
   .qp-badge { margin-left: 4px; font-size: 10px; opacity: .8; }
+  .qp-hk { margin-left: 6px; font-size: 10px; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-family: monospace; }
+  .qp-btn.qp-grp { background: #1e1b4b; border-color: #6366f1; color: #e0e7ff; font-weight: 600; }
+  .qp-gn { margin-left: 6px; font-size: 10px; background: #4338ca; color: #fff; border-radius: 999px; padding: 0 6px; }
+  .qp-btn.qp-back { background: #312e81; border-color: #818cf8; color: #fff; font-weight: 700; }
+  #qp-dock.in-group .qp-grid { outline: 1px dashed #6366f1; outline-offset: 2px; border-radius: 8px; }
+  .qpe-top { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  #qpe-filter {
+    flex: 1; min-width: 180px; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 10px; font-size: 14px;
+  }
+  .qpe-opt input.qpe-group, .qpe-opt input.qpe-hk {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 8px; font-size: 12px; width: 150px;
+  }
+  .qpe-opt input.qpe-hk { font-family: monospace; cursor: pointer; width: 140px; }
+  .qpe-opt input.qpe-hk:focus { outline: 2px solid #f59e0b; background: #451a03; }
+  .qpe-hk-clear { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
   .qpe-saved { font-size: 11px; color: var(--green); min-width: 50px; text-align: right; }
 
   /* Table editor */
@@ -751,7 +768,14 @@
       Use the 🕒 menu to also add the date/time before or after the phrase, and "Start on its own line" to make each tap a new log line.<br>
       Exact formats: <code>{date:MMDDYYYY}</code> · <code>{date:YYYY-MM-DD}</code> · <code>{time:h:mm A}</code> · <code>{now:MM/DD/YY HH:mm}</code> · <code>{date:DDDD}</code> (weekday).<br>
       Fill-ins you can use inside a phrase: <code>{now}</code> 03/14/2026 02:05 PM · <code>{date}</code> 03/14/2026 · <code>{time}</code> 02:05 PM · <code>{tab}</code> next column · <code>{name}</code> your name.<br>
-      Tip: long-press (or right-click) any button in the grid to jump straight to it here.</p>
+      Tip: long-press (or right-click) any button in the grid to jump straight to it here.<br>
+      <b>📁 Group:</b> phrases with the same group name fold into one folder button in the grid — tap it to see them, Esc or ◂ to go back.
+      <b>⌨ Hotkey:</b> click the box and press a combo with Ctrl / Alt (e.g. <code>Alt+S</code>, <code>Ctrl+Shift+E</code>) or a lone F-key; it works even inside a closed group. Backspace clears it.</p>
+      <div class="qpe-top">
+        <input type="search" id="qpe-filter" placeholder="🔍 Filter by text, name or group…">
+        <label class="qpe-opt qpe-nowkey">🕒 Now hotkey <input type="text" class="qpe-hk" id="qpe-nowkey" data-hk="now" readonly placeholder="click, press keys"></label>
+      </div>
+      <datalist id="qpe-groups"></datalist>
       <div id="qpe-list"></div>
       <button class="big-btn" id="qpe-add" style="width:100%; margin-top:4px;">＋ Add phrase</button>
     </div>
@@ -9584,11 +9608,35 @@ function qpRenderGrid() {
         g.innerHTML = `<div class="qp-empty">No phrases yet — tap ✏️ Edit to add some.</div>`;
         return;
     }
-    g.innerHTML = qp.items.map((it, i) => {
+    const btn = (it, i) => {
         const label = (it.label || '').trim() || (it.text || '').trim() || '(empty)';
         const badge = (it.stamp && it.stamp !== 'none' || (it.refresh !== false && qpRefreshDates(it.text).spans.length) ? '🕒' : '') + (it.newline ? '↵' : '');
-        return `<button class="qp-btn" data-i="${i}" title="${escapeHtml(qpExpand(qpBuild(it).text))}"><span class="qp-k">${i + 1}</span>${escapeHtml(label)}${badge ? `<span class="qp-badge">${badge}</span>` : ''}</button>`;
+        return `<button class="qp-btn" data-i="${i}" title="${escapeHtml(qpExpand(qpBuild(it).text))}${it.hotkey ? '  [' + escapeHtml(it.hotkey) + ']' : ''}">${escapeHtml(label)}${badge ? `<span class="qp-badge">${badge}</span>` : ''}${it.hotkey ? `<span class="qp-hk">${escapeHtml(it.hotkey)}</span>` : ''}</button>`;
+    };
+    const groups = qpGroupNames();
+    if (qpOpenGroup && !groups.includes(qpOpenGroup)) qpOpenGroup = null;
+    if (qpOpenGroup) {
+        g.innerHTML = `<button class="qp-btn qp-back" data-back="1" title="Back to all phrases (Esc)">◂ ${escapeHtml(qpOpenGroup)}</button>` +
+            qp.items.map((it, i) => (it.group || '').trim() === qpOpenGroup ? btn(it, i) : '').join('');
+        $('qp-dock').classList.add('in-group');
+        return;
+    }
+    $('qp-dock').classList.remove('in-group');
+    const seen = new Set();
+    g.innerHTML = qp.items.map((it, i) => {
+        const grp = (it.group || '').trim();
+        if (!grp) return btn(it, i);
+        if (seen.has(grp)) return '';
+        seen.add(grp);
+        const n = qp.items.filter(x => (x.group || '').trim() === grp).length;
+        return `<button class="qp-btn qp-grp" data-g="${escapeHtml(grp)}" title="Open ${escapeHtml(grp)} (${n})">📁 ${escapeHtml(grp)}<span class="qp-gn">${n}</span></button>`;
     }).join('');
+}
+let qpOpenGroup = null;
+function qpGroupNames() {
+    const out = [];
+    qp.items.forEach(it => { const g = (it.group || '').trim(); if (g && !out.includes(g)) out.push(g); });
+    return out;
 }
 function qpRefreshDock() {
     const editorOpen = $('view-editor').style.display !== 'none';
@@ -9614,43 +9662,85 @@ $('qp-title').addEventListener('click', () => {
 $('qp-dock').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
 let qpPress = null;
 $('qp-grid').addEventListener('pointerdown', e => {
-    const b = e.target.closest('.qp-btn'); if (!b) return;
+    const b = e.target.closest('.qp-btn'); if (!b || b.dataset.back) return;
     clearTimeout(qpPress && qpPress.t);
-    qpPress = { i: +b.dataset.i, long: false, t: setTimeout(() => { qpPress.long = true; qpOpenEditor(+b.dataset.i); }, 550) };
+    const g = b.dataset.g;
+    qpPress = { long: false, t: setTimeout(() => {
+        qpPress.long = true;
+        if (g != null) qpOpenEditor(null, g); else qpOpenEditor(+b.dataset.i);
+    }, 550) };
 });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev =>
     $('qp-grid').addEventListener(ev, () => { if (qpPress) clearTimeout(qpPress.t); }));
 $('qp-grid').addEventListener('click', e => {
     const b = e.target.closest('.qp-btn'); if (!b) return;
     if (qpPress && qpPress.long) { qpPress = null; return; }
+    if (b.dataset.back) { qpOpenGroup = null; qpRenderGrid(); qpRefreshDock(); return; }
+    if (b.dataset.g != null) { qpOpenGroup = b.dataset.g; qpRenderGrid(); qpRefreshDock(); return; }
     const it = qp.items[+b.dataset.i];
     if (it) qpUseItem(it);
+    if (qpOpenGroup) { qpOpenGroup = null; qpRenderGrid(); qpRefreshDock(); }
 });
 $('qp-grid').addEventListener('contextmenu', e => {
-    const b = e.target.closest('.qp-btn'); if (!b) return;
-    e.preventDefault(); qpOpenEditor(+b.dataset.i);
+    const b = e.target.closest('.qp-btn'); if (!b || b.dataset.back) return;
+    e.preventDefault();
+    if (b.dataset.g != null) qpOpenEditor(null, b.dataset.g); else qpOpenEditor(+b.dataset.i);
 });
 $('qp-now').addEventListener('click', () => qpUse('{now}'));
 $('qp-edit').addEventListener('click', () => qpOpenEditor());
 // Number keys while holding Alt fire phrases 1–9 (desktop shortcut)
+// ── ⌨ Hotkeys ──  Each phrase can have its own; 🕒 Now has one too (default Alt+0).
+const QP_RESERVED = ['Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+Z', 'Ctrl+Y', 'Ctrl+A', 'Ctrl+F', 'Ctrl+P', 'Ctrl+R',
+    'Ctrl+W', 'Ctrl+T', 'Ctrl+N', 'Ctrl+Shift+Z', 'Ctrl+Shift+T', 'Ctrl+Shift+N', 'Ctrl+Shift+I', 'Ctrl+Shift+J', 'Alt+F4', 'F5', 'F11', 'F12', 'Ctrl+L'];
+function qpComboFromEvent(e) {
+    if (/^(Control|Alt|Shift|Meta|AltGraph|OS|CapsLock|Dead|Unidentified)$/.test(e.key)) return null;
+    let key;
+    if (/^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
+    else if (/^Digit\d$/.test(e.code)) key = e.code.slice(5);
+    else if (/^Numpad\d$/.test(e.code)) key = 'Num' + e.code.slice(6);
+    else if (/^F\d{1,2}$/.test(e.key)) key = e.key;
+    else if (e.key === ' ') key = 'Space';
+    else if (e.key.length === 1) key = e.key.toUpperCase();
+    else key = e.key;
+    const mods = [];
+    if (e.ctrlKey) mods.push('Ctrl');
+    if (e.altKey) mods.push('Alt');
+    if (e.shiftKey) mods.push('Shift');
+    if (e.metaKey) mods.push('Meta');
+    return mods.concat(key).join('+');
+}
+function qpComboOk(combo) {
+    // plain typing keys need a modifier; F1–F12 can stand alone
+    return /^(Ctrl|Alt|Meta)\+/.test(combo) || /(^|\+)F\d{1,2}$/.test(combo);
+}
 document.addEventListener('keydown', e => {
-    if (!e.altKey || e.ctrlKey || e.metaKey || !$('qp-dock').classList.contains('show')) return;
-    const n = parseInt(e.key, 10);
-    if (n >= 1 && n <= 9 && qp.items[n - 1]) { e.preventDefault(); qpUseItem(qp.items[n - 1]); }
-    if (e.key === '0') { e.preventDefault(); qpUse('{now}'); }
+    if (e.target && e.target.dataset && e.target.dataset.hk != null) return;      // capturing a new hotkey
+    if ($('qpe-scrim').classList.contains('active')) return;
+    if (e.key === 'Escape' && qpOpenGroup) { qpOpenGroup = null; qpRenderGrid(); qpRefreshDock(); return; }
+    if (!$('qp-dock').classList.contains('show')) return;
+    const combo = qpComboFromEvent(e);
+    if (!combo || !qpComboOk(combo)) return;
+    if (combo === (qp.nowHotkey || 'Alt+0')) { e.preventDefault(); qpUse('{now}'); return; }
+    const it = qp.items.find(x => x.hotkey === combo);
+    if (it) { e.preventDefault(); qpUseItem(it); return; }
+    // legacy: Alt+1…9 = phrases 1–9 in list order, unless that phrase/number has a custom key
+    const m = combo.match(/^Alt\+([1-9])$/);
+    if (m && qp.items[+m[1] - 1] && !qp.items[+m[1] - 1].hotkey) { e.preventDefault(); qpUseItem(qp.items[+m[1] - 1]); }
 });
 
 // ── Storage / sync ──
 function qpNormalize(v) {
     const arr = v && v.items ? (Array.isArray(v.items) ? v.items : Object.values(v.items)) : null;
     return arr ? arr.filter(Boolean).map(x => ({ id: x.id || qpId(), label: x.label || '', text: x.text || '',
-        stamp: QP_STAMPS[x.stamp] ? x.stamp : 'none', newline: !!x.newline, refresh: x.refresh !== false })) : null;
+        stamp: QP_STAMPS[x.stamp] ? x.stamp : 'none', newline: !!x.newline, refresh: x.refresh !== false,
+        group: x.group || '', hotkey: x.hotkey || '' })) : null;
 }
 function qpLoadLocal() {
-    try { const v = JSON.parse(localStorage.getItem(QP_LS) || 'null'); return v && qpNormalize(v) ? { items: qpNormalize(v), updatedAt: v.updatedAt || 0 } : null; }
+    try { const v = JSON.parse(localStorage.getItem(QP_LS) || 'null'); return v && qpNormalize(v) ? { items: qpNormalize(v), updatedAt: v.updatedAt || 0, nowHotkey: v.nowHotkey } : null; }
     catch (e) { return null; }
 }
-function qpSaveLocal() { try { localStorage.setItem(QP_LS, JSON.stringify({ items: qp.items, updatedAt: qp.updatedAt })); } catch (e) {} }
+function qpPayload() { return { items: qp.items, updatedAt: qp.updatedAt || Date.now(), nowHotkey: qp.nowHotkey || 'Alt+0' }; }
+function qpSaveLocal() { try { localStorage.setItem(QP_LS, JSON.stringify(qpPayload())); } catch (e) {} }
 function qpPersist() {
     qp.updatedAt = Date.now();
     qpSaveLocal();
@@ -9661,7 +9751,7 @@ function qpPersist() {
         qp.lastWrite = Date.now();
         const done = () => { $('qpe-saved').textContent = '✓ Saved'; };
         if (!qp.ref) { done(); return; }
-        qp.ref.set({ items: qp.items, updatedAt: qp.updatedAt }).then(done)
+        qp.ref.set(qpPayload()).then(done)
             .catch(e => { $('qpe-saved').textContent = '⚠️ offline'; console.warn('[QP] save', e); });
     }, 500);
 }
@@ -9670,7 +9760,9 @@ function attachQuickPhrases() {
     if (!qp.items.length) {
         qp.items = local ? local.items : QP_STARTERS.map(s => ({ id: qpId(), label: s.label, text: s.text }));
         qp.updatedAt = local ? local.updatedAt : 0;
+        qp.nowHotkey = (local && local.nowHotkey) || 'Alt+0';
     }
+    qpNowLabel();
     qpRenderGrid(); qpRefreshDock();
     if (qp.ref && qp.cb) qp.ref.off('value', qp.cb);
     if (!state.room || !state.sanitizedName) return;
@@ -9679,14 +9771,14 @@ function attachQuickPhrases() {
         const v = snap.val();
         const items = qpNormalize(v);
         if (!items) {                       // nothing in the cloud yet → upload what we have
-            if (qp.items.length) { qp.lastWrite = Date.now(); qp.ref.set({ items: qp.items, updatedAt: qp.updatedAt || Date.now() }).catch(() => {}); }
+            if (qp.items.length) { qp.lastWrite = Date.now(); qp.ref.set(qpPayload()).catch(() => {}); }
             return;
         }
         if (Date.now() - qp.lastWrite < 1500) return;                     // our own echo
         if ($('qpe-scrim').classList.contains('active')) return;          // don't yank boxes while editing
         if ((v.updatedAt || 0) < qp.updatedAt) return;
-        qp.items = items; qp.updatedAt = v.updatedAt || 0;
-        qpSaveLocal(); qpRenderGrid(); qpRefreshDock();
+        qp.items = items; qp.updatedAt = v.updatedAt || 0; qp.nowHotkey = v.nowHotkey || 'Alt+0';
+        qpSaveLocal(); qpRenderGrid(); qpRefreshDock(); qpNowLabel();
     }, err => console.warn('[QP] listen', err));
 }
 
@@ -9700,6 +9792,11 @@ function qpRenderEditor(focusIdx) {
             <div class="qpe-fields">
                 <textarea rows="1" data-f="text" placeholder="Text this button fills in…">${escapeHtml(it.text)}</textarea>
                 <input type="text" data-f="label" placeholder="Button name (optional — uses the text if blank)" value="${escapeHtml(it.label)}">
+                <div class="qpe-opts">
+                    <label class="qpe-opt">📁 <input type="text" class="qpe-group" data-f="group" list="qpe-groups" placeholder="Group (optional)" value="${escapeHtml(it.group || '')}"></label>
+                    <label class="qpe-opt">⌨ <input type="text" class="qpe-hk" data-hk="${i}" readonly placeholder="Hotkey: click, press keys" value="${escapeHtml(it.hotkey || '')}"></label>
+                    ${it.hotkey ? `<button class="qpe-hk-clear" data-a="hkclear" title="Remove hotkey">✕</button>` : ''}
+                </div>
                 <div class="qpe-opts">
                     <label class="qpe-opt">🕒
                         <select data-f="stamp">${Object.entries(QP_STAMPS).map(([k, v]) =>
@@ -9717,6 +9814,8 @@ function qpRenderEditor(focusIdx) {
             </div>
         </div>`).join('') || `<div class="empty" style="padding:20px;">No phrases. Tap ＋ Add phrase.</div>`;
     list.querySelectorAll('textarea').forEach(qpAutoGrow);
+    $('qpe-groups').innerHTML = qpGroupNames().map(g => `<option value="${escapeHtml(g)}">`).join('');
+    qpApplyFilter();
     if (focusIdx != null) {
         const row = list.querySelector(`.qpe-row[data-i="${focusIdx}"]`);
         if (row) {
@@ -9731,6 +9830,7 @@ $('qpe-list').addEventListener('input', e => {
     const row = e.target.closest('.qpe-row');
     const i = +row.dataset.i;
     qp.items[i][f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    if (f === 'group') { qpOpenGroup = null; $('qpe-groups').innerHTML = qpGroupNames().map(g => `<option value="${escapeHtml(g)}">`).join(''); }
     if (e.target.tagName === 'TEXTAREA') qpAutoGrow(e.target);
     const pv = row.querySelector('.qpe-preview');
     if (pv) pv.innerHTML = qpPreviewHtml(qp.items[i]);
@@ -9742,6 +9842,7 @@ $('qpe-list').addEventListener('change', e => {
 $('qpe-list').addEventListener('click', e => {
     const a = e.target.dataset.a; if (!a) return;
     const i = +e.target.closest('.qpe-row').dataset.i;
+    if (a === 'hkclear') { qp.items[i].hotkey = ''; qpPersist(); qpRenderEditor(); return; }
     if (a === 'del') {
         const it = qp.items[i];
         if ((it.text || it.label) && !confirm('Delete this phrase?\n\n' + (it.label || it.text))) return;
@@ -9754,7 +9855,9 @@ $('qpe-list').addEventListener('click', e => {
     qpPersist(); qpRenderEditor();
 });
 $('qpe-add').addEventListener('click', () => {
-    qp.items.push({ id: qpId(), label: '', text: '', stamp: 'none', newline: false, refresh: true });
+    const f = $('qpe-filter').value.trim();
+    qp.items.push({ id: qpId(), label: '', text: '', stamp: 'none', newline: false, refresh: true,
+        group: qpGroupNames().includes(f) ? f : '', hotkey: '' });
     qpPersist(); qpRenderEditor(qp.items.length - 1);
 });
 $('qpe-reset').addEventListener('click', () => {
@@ -9762,8 +9865,9 @@ $('qpe-reset').addEventListener('click', () => {
     QP_STARTERS.forEach(s => { if (!qp.items.some(x => x.text === s.text)) qp.items.push({ id: qpId(), label: s.label, text: s.text }); });
     qpPersist(); qpRenderEditor();
 });
-function qpOpenEditor(idx) {
+function qpOpenEditor(idx, groupFilter) {
     $('qpe-saved').textContent = '';
+    $('qpe-filter').value = groupFilter || '';
     $('qpe-scrim').classList.add('active');
     qpRenderEditor(idx);
 }
@@ -9776,6 +9880,54 @@ function qpCloseEditor() {
     qpRenderGrid(); qpRefreshDock();
 }
 $('qpe-done').addEventListener('click', qpCloseEditor);
+
+function qpNowLabel() {
+    const b = $('qp-now'); if (!b) return;
+    b.title = 'Insert current date & time' + (qp.nowHotkey ? '  [' + qp.nowHotkey + ']' : '');
+    b.innerHTML = '🕒 Now' + (qp.nowHotkey ? `<span class="qp-hk" style="color:#cffafe;border-color:#67e8f9">${escapeHtml(qp.nowHotkey)}</span>` : '');
+    const k = $('qpe-nowkey'); if (k) k.value = qp.nowHotkey || '';
+}
+// hotkey capture: focus a ⌨ box and press the keys
+document.addEventListener('keydown', e => {
+    const box = e.target;
+    if (!box || !box.dataset || box.dataset.hk == null) return;
+    if (e.key === 'Tab') return;
+    e.preventDefault(); e.stopPropagation();
+    const target = box.dataset.hk;
+    if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.altKey) {
+        if (target === 'now') qp.nowHotkey = ''; else qp.items[+target].hotkey = '';
+        box.value = ''; qpPersist(); qpNowLabel(); return;
+    }
+    const combo = qpComboFromEvent(e);
+    if (!combo) { box.value = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Meta'].filter(Boolean).join('+') + '+…'; return; }
+    if (!qpComboOk(combo)) { qpToast('Use Ctrl or Alt with it (or an F-key)'); box.value = target === 'now' ? (qp.nowHotkey || '') : (qp.items[+target].hotkey || ''); return; }
+    if (QP_RESERVED.includes(combo)) { qpToast(combo + ' is a browser shortcut — pick another'); box.value = target === 'now' ? (qp.nowHotkey || '') : (qp.items[+target].hotkey || ''); return; }
+    // one combo, one action: take it away from whoever had it
+    let moved = '';
+    if (target !== 'now' && qp.nowHotkey === combo) { qp.nowHotkey = ''; moved = '🕒 Now'; }
+    qp.items.forEach((x, j) => {
+        if (x.hotkey === combo && String(j) !== target) { x.hotkey = ''; moved = x.label || x.text || 'another phrase'; }
+    });
+    if (target === 'now') qp.nowHotkey = combo; else qp.items[+target].hotkey = combo;
+    box.value = combo;
+    qpPersist(); qpNowLabel();
+    if (moved) { qpToast(`${combo} moved from “${moved}”`); const keep = box.dataset.hk; qpRenderEditor(); const nb = document.querySelector(`[data-hk="${keep}"]`); if (nb) nb.focus(); }
+    else qpToast('⌨ ' + combo + ' set');
+}, true);
+document.addEventListener('focusout', e => {
+    const box = e.target;
+    if (box && box.dataset && box.dataset.hk != null && /\+…$/.test(box.value))
+        box.value = box.dataset.hk === 'now' ? (qp.nowHotkey || '') : (qp.items[+box.dataset.hk] || {}).hotkey || '';
+});
+function qpApplyFilter() {
+    const q = ($('qpe-filter').value || '').trim().toLowerCase();
+    document.querySelectorAll('#qpe-list .qpe-row').forEach(r => {
+        const it = qp.items[+r.dataset.i];
+        const hay = [it.text, it.label, it.group, it.hotkey].join(' ').toLowerCase();
+        r.style.display = !q || hay.includes(q) ? '' : 'none';
+    });
+}
+$('qpe-filter').addEventListener('input', qpApplyFilter);
 $('qpe-scrim').addEventListener('click', e => { if (e.target.id === 'qpe-scrim') qpCloseEditor(); });
 
 // ── 📊 Excel-friendly table ──
